@@ -1,0 +1,485 @@
+% Исходник PDF «Электродинамика — конспект» (9 стр., 05.11.2026). Восстановлен 04.12.2026 из чата, где PDF собирался,
+% со всеми правками того чата. PDF: xelatex konspekt.tex (рядом нужен preamble.tex). Страница для приложения: tools/fiz/build_theory.py
+\documentclass[10pt]{article}
+\input{preamble}
+\fancyhead[L]{\sffamily\small Электродинамика ЕГЭ · конспект для заучивания}
+\fancyhead[R]{\sffamily\small\thepage}
+
+\begin{document}
+\RaggedRight
+
+{\sffamily\bfseries\LARGE Электродинамика для ЕГЭ}\par\vspace{1pt}
+{\sffamily Конспект для заучивания · по 12-часовому вебинару Профиматики (С.\,Н.~Балыбин, Артём) с дополнениями · без оптики}\par
+\vspace{4pt}
+
+\begin{key}
+\textbf{\must\ — выучить наизусть.} \quad \textbf{\der\ — формулы нет в кодификаторе:} в 1 части пользуйся сразу, во 2 части выведи (откуда — указано).\\
+\textbf{Где в ЕГЭ} (со слов лектора): 1 часть — задания 11–15 (кроме оптики); 2 часть — 21 (качественная, в 2027 обещана по электродинамике, упор на цепи) и 25 (расчётная). Типичные ошибки и самопроверка — в отдельном файле.
+\end{key}
+
+\subsection*{Как устроена электродинамика (вся система на одной схеме)}
+\begin{center}
+\begin{tikzpicture}[
+  box/.style={draw,thick,align=center,font=\small,inner sep=3pt,text width=37mm,minimum height=11mm},
+  lab/.style={font=\footnotesize\itshape,midway},
+  >=Stealth, node distance=7mm and 6.5mm]
+\node[box] (q) {\textbf{Заряды} $q$\\(неподвижные)};
+\node[box,right=of q] (E) {\textbf{§1 Электрическое поле}\\$\vec E,\ \varphi$;\ \ $F=qE$};
+\node[box,right=of E] (I) {\textbf{§3 Ток} $I$ — упорядоченное движение зарядов};
+\node[box,right=of I] (B) {\textbf{§4 Магнитное поле} $\vec B$\\ действует на токи и движущиеся заряды};
+\node[box,below=of E] (C) {\textbf{§2 Конденсатор}\\запасает энергию поля $\vec E$};
+\node[box,below=of B] (M) {\textbf{§5 ЭМИ}: меняется поток $\Phi$ $\Rightarrow$ ЭДС индукции};
+\node[box,below=of M] (L) {\textbf{§6 Самоиндукция}: катушка запасает энергию поля $\vec B$};
+\node[box,below=of I,yshift=-18mm] (LC) {\textbf{§7 LC-контур}: энергия переходит $C\leftrightarrow L$};
+\draw[->,thick] (q) -- (E);
+\draw[->,thick] (E) -- (I);
+\draw[->,thick] (I) -- (B);
+\draw[->,thick] (E) -- (C);
+\draw[->,thick] (B) -- node[lab,right]{меняется} (M);
+\draw[->,thick] (M) -- node[lab,right]{свой ток} (L);
+\draw[->,thick] (L) -- (LC);
+\draw[->,thick] (C) |- (LC);
+\end{tikzpicture}
+\end{center}
+\vspace{-2pt}
+\textbf{Идея:} неподвижные заряды создают \textbf{электрическое} поле; движущиеся (ток) — ещё и \textbf{магнитное}; \textbf{изменяющееся} магнитное поле само порождает ЭДС (индукция). Конденсатор и катушка — «кладовки» энергии этих двух полей; соединишь их — получишь колебания.
+
+\subsection*{Величины, единицы, приставки, константы}
+\noindent
+\begin{minipage}[t]{0.55\linewidth}
+\renewcommand{\arraystretch}{1.12}\small
+\begin{tabularx}{\linewidth}[t]{@{}>{\raggedright\arraybackslash}X l l l@{}}
+\toprule
+\textbf{Величина} & \textbf{Обозн.} & \textbf{Ед.} & \textbf{Через другие}\\\midrule
+Заряд & $q$ & Кл & А·с\\
+Напряжённость & $E$ & В/м & Н/Кл\\
+Потенциал, напряжение, ЭДС & $\varphi,\ U,\ \mathcal E$ & В & Дж/Кл\\
+Электроёмкость & $C$ & Ф & Кл/В\\
+Сила тока & $I$ & А & Кл/с\\
+Сопротивление & $R,\ r$ & Ом & В/А\\
+Удельное сопротивление & $\rho$ & Ом·м & \\
+Мощность & $P$ & Вт & Дж/с = В·А\\
+Магнитная индукция & $B$ & Тл & Н/(А·м)\\
+Магнитный поток & $\Phi$ & Вб & Тл·м² = В·с\\
+Индуктивность & $L$ & Гн & Вб/А\\
+Период / частота / циклич. & $T,\ \nu,\ \omega$ & с, Гц, рад/с & Гц = 1/с\\
+\bottomrule
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.42\linewidth}
+\small\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}[t]{@{}l l X@{}}
+\toprule
+\multicolumn{3}{@{}l}{\textbf{\must\ Приставки} (частая потеря баллов!)}\\\midrule
+пико & п & $10^{-12}$\\
+нано & н & $10^{-9}$\\
+микро & мк & $10^{-6}$\\
+милли & м & $10^{-3}$\\
+кило / мега & к / М & $10^{3}$ / $10^{6}$\\
+\bottomrule
+\end{tabularx}
+
+\vspace{4pt}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Константы} (даны в КИМ; знать смысл)}\\\midrule
+$e=1{,}6\cdot10^{-19}$ Кл & элементарный заряд\\
+$m_e=9{,}1\cdot10^{-31}$ кг & масса электрона\\
+$m_p=1{,}67\cdot10^{-27}$ кг & масса протона\\
+$k=9\cdot10^{9}$ Н·м²/Кл² & $k=\frac{1}{4\pi\varepsilon_0}$\\
+$\varepsilon_0=8{,}85\cdot10^{-12}$ Ф/м & электрич. постоянная\\
+$c=3\cdot10^{8}$ м/с & скорость света\\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+%=====================================================================
+\Needspace{10\baselineskip}
+\section{Электростатика — неподвижные заряды}
+
+\Needspace{7\baselineskip}
+\subsection{Заряд}
+\begin{ft}
+\must & Заряд дискретен & $q=Ne$ & $N$ — число лишних (недостающих) электронов. Электрон $-e$, протон $+e$.\rr
+\must & Закон сохранения заряда & $q_1+q_2+\ldots=\text{const}$ & в \textbf{изолированной} системе. Заряд не создаётся и не исчезает — только переходит с тела на тело.\rr
+\must & Одинаковые шарики соприкоснулись & $q_1'=q_2'=\dfrac{q_1+q_2}{2}$ & складывать \textbf{со знаками}. Только для одинаковых тел!\rr
+\must & Закон Кулона & $F=k\dfrac{|q_1|\,|q_2|}{r^2}$ & точечные заряды или равномерно заряженные шары; $r$ — между \textbf{центрами}. В диэлектрике сила в $\varepsilon$ раз меньше.
+\end{ft}
+\begin{itemize}
+\item \textbf{Два рода зарядов}: одноимённые отталкиваются, разноимённые притягиваются. Силы взаимодействия \textbf{равны по модулю} (3-й закон Ньютона), даже если заряды разные.
+\item \textbf{Электризация} = перераспределение электронов (заряд не рождается): \textbf{трением} (тела получают равные противоположные заряды: эбонит о шерсть — эбонит «$-$», шерсть «$+$»), \textbf{соприкосновением}, \textbf{влиянием} (электростатическая индукция, см. 1.4), \textbf{светом} (фотоэффект).
+\item \textbf{Электрометр}: заряд растекается по шарику, стержню и стрелке; стержень и стрелка заряжены одноимённо и отталкиваются. Больше заряд (напряжение) — больше угол. Коснулся рукой — заряд ушёл в тебя.
+\end{itemize}
+
+\Needspace{7\baselineskip}
+\subsection{Поле: напряжённость и потенциал}
+Заряды действуют друг на друга \textbf{через поле}: заряд создаёт вокруг себя электрическое поле, поле действует на другие заряды.
+\begin{ft}
+\must & Напряжённость — силовая характеристика (\textbf{вектор}) & $\vec E=\dfrac{\vec F}{q}$ \qquad $\boxed{\vec F=q\vec E}$ & На «$+$» сила \textbf{по} $\vec E$, на «$-$» — \textbf{против}. $F=qE$ — одна из главных формул раздела.\rr
+\must & Потенциал — энергетическая характеристика (\textbf{число}) & $\varphi=\dfrac{W}{q}$, \qquad $W=q\varphi$ & $W$ — энергия взаимодействия заряда с полем.\rr
+\must & Напряжение & $U=\varphi_1-\varphi_2$ & разность потенциалов двух точек.\rr
+\must & Работа поля & $A=q(\varphi_1-\varphi_2)=qU=-\Delta W$ & не зависит от формы пути.\rr
+\must & Однородное поле & $U=Ed$, \qquad $E=\dfrac{U}{d}$ & $d$ — расстояние между точками \textbf{вдоль линий} поля.\rr
+\must & Принцип суперпозиции & $\begin{array}{@{}l@{}}\vec E=\vec E_1+\vec E_2+\ldots\\[2pt]\varphi=\varphi_1+\varphi_2+\ldots\end{array}$ & $\vec E$ — \textbf{векторно} (по правилу параллелограмма), $\varphi$ — \textbf{алгебраически} (со знаками).
+\end{ft}
+
+\textbf{Линии напряжённости:}
+\begin{itemize}
+\item \must\ выходят из «$+$», входят в «$-$»: \textbf{«плюс создаёт поле от себя, минус — к себе»};
+\item $\vec E$ направлен \textbf{по касательной} к линии; где линии гуще — там поле сильнее;
+\item \must\ \textbf{потенциал убывает вдоль линии поля}; поперёк линий однородного поля $\varphi$ не меняется $\Rightarrow$ при перемещении поперёк линий работа поля $A=0$.
+\end{itemize}
+
+\textbf{Поля разных тел:}\par
+\noindent{\renewcommand{\arraystretch}{1.3}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{33mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Источник} & \textbf{Внутри} & \textbf{Снаружи / вокруг}\\\midrule
+Точечный заряд $Q$ & — & \must\ $E=k|Q|/r^2$; \quad \der\ $\varphi=kQ/r$ (со знаком $Q$)\\\specialrule{0.25pt}{1pt}{1pt}
+Заряженная сфера / металлический шар радиуса $R$ & \must\ $E=0$; \ $\varphi=kQ/R$ — \textbf{одинаков} во всех точках внутри и на поверхности & как точечный заряд в центре: $E=k|Q|/r^2$, $\varphi=kQ/r$ (при $r>R$)\\\specialrule{0.25pt}{1pt}{1pt}
+Бесконечная пластина ($\sigma=q/S$) & — & \der\ $E=\sigma/(2\varepsilon_0)$ — \textbf{однородное}, от расстояния не зависит\\
+\bottomrule
+\end{tabularx}}
+
+\Needspace{7\baselineskip}
+\subsection{Заряд в однородном поле (например, внутри конденсатора)}
+\begin{itemize}
+\item $F=qE=\text{const}$ $\Rightarrow$ $a=\dfrac{qE}{m}$ — «электрическое $g$». Всё как в кинематике с силой тяжести.
+\item \textbf{Влетает перпендикулярно линиям} — как тело, брошенное горизонтально: вдоль пластин \textbf{равномерно} ($L=v_0t$, время пролёта \textbf{не зависит от $E$}), поперёк — \textbf{равноускоренно} ($v_y=at$, $y=\frac{at^2}{2}$), скорость вылета $v=\sqrt{v_0^2+v_y^2}$ растёт с ростом $E$.
+\item \textbf{Разгон/торможение вдоль линий}: $qU=\Delta\!\left(\dfrac{mv^2}{2}\right)$.
+\item \textbf{Равновесие пылинки/капли}: $qE=mg$. Для частиц (электрон, протон, $\alpha$) силу тяжести \textbf{не учитывают} — она в $\sim10^{11}$ раз меньше электрической.
+\end{itemize}
+
+\Needspace{7\baselineskip}
+\subsection{Проводники и диэлектрики в поле}
+\noindent{\renewcommand{\arraystretch}{1.2}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{30mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \textbf{Проводник} (металлы, земля, тело человека) & \textbf{Диэлектрик} (стекло, эбонит, резина, сухое дерево, воздух, керосин; керамика) \\\midrule
+Носители заряда & \textbf{свободные} электроны — бегают по всему телу & \textbf{связанные} заряды — сидят внутри своих атомов \\\specialrule{0.25pt}{1pt}{1pt}
+Явление во внешнем поле & \must\ \textbf{электростатическая индукция}: электроны смещаются против $\vec E$ — с одного края «$-$», с другого «$+$» & \must\ \textbf{поляризация}: каждый атом «вытягивается», заряды не отрываются \\\specialrule{0.25pt}{1pt}{1pt}
+Поле внутри & \must\ $E=0$ (заряды перераспределяются, пока поле не исчезнет) & ослабляется в $\varepsilon$ раз \\\specialrule{0.25pt}{1pt}{1pt}
+Потенциал & \must\ \textbf{одинаков} во всём объёме и на поверхности (но не обязательно 0!) & — \\\specialrule{0.25pt}{1pt}{1pt}
+Где сидит заряд & только на поверхности & — \\\specialrule{0.25pt}{1pt}{1pt}
+Разрезали в поле и развели & части \textbf{заряжены} ($+$ и $-$), в сумме 0 & каждая часть \textbf{нейтральна} \\\specialrule{0.25pt}{1pt}{1pt}
+Соединили два заряженных тела & заряды \textbf{перераспределяются} & заряды \textbf{не переходят} (стеклянная палочка заряды не выровняет) \\
+\bottomrule
+\end{tabularx}}
+Незаряженное тело в поле \textbf{остаётся незаряженным в целом} (закон сохранения заряда) — заряды лишь перераспределяются.
+
+%=====================================================================
+\Needspace{10\baselineskip}
+\section{Конденсатор}
+Две проводящие пластины, разделённые диэлектриком (чаще воздухом). Заряды пластин $+q$ и $-q$; «заряд конденсатора» — $q$ одной пластины. Поле — только между пластинами, однородное, от «$+$» к «$-$».
+\begin{ft}
+\must & Электроёмкость & $C=\dfrac{q}{U}$ & зависит \textbf{только от устройства} конденсатора, а не от $q$ и $U$ («банка на 5 литров»).\rr
+\must & Плоский конденсатор & $C=\dfrac{\varepsilon\varepsilon_0 S}{d}$ & $S$ — площадь \textbf{перекрытия} пластин; воздух, вакуум: $\varepsilon=1$, у остальных $\varepsilon>1$.\rr
+\must & Поле внутри & $E=\dfrac{U}{d}$ & \rr
+\must & Энергия & $W=\dfrac{CU^2}{2}=\dfrac{q^2}{2C}=\dfrac{qU}{2}$ & помни одну, остальные — через $q=CU$.\rr
+\must & Параллельно & $C=C_1+C_2$ & $U$ одинаковое, $q=q_1+q_2$.\rr
+\must & Последовательно & $\dfrac1C=\dfrac1{C_1}+\dfrac1{C_2}$ & $q$ одинаковые, $U=U_1+U_2$. (Наоборот по сравнению с резисторами!)
+\end{ft}
+
+\begin{key}
+\textbf{\must\ ГЛАВНОЕ ПРАВИЛО.} \quad \textbf{Подключён к источнику} $\Rightarrow$ $U=\text{const}$ (меняется заряд).\quad \textbf{Отключён} $\Rightarrow$ $q=\text{const}$ (меняется напряжение).\\
+«Длительное время подключён» = полностью заряжен (ток уже не идёт).
+\end{key}
+
+\Needspace{12\baselineskip}\textbf{Что меняется} (обратное действие — все стрелки наоборот). Цепочка: \textbf{что постоянно?} $\to$ $C=\frac{\varepsilon\varepsilon_0S}{d}$ $\to$ $q=CU$ $\to$ $E=\frac Ud$ $\to$ $W$ через постоянную величину.\par
+\noindent{\renewcommand{\arraystretch}{1.25}%
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X*{4}{>{\centering\arraybackslash}p{9.5mm}}|*{4}{>{\centering\arraybackslash}p{9.5mm}}@{}}
+\toprule
+ & \multicolumn{4}{c|}{\textbf{Отключён} ($q$ = const)} & \multicolumn{4}{c}{\textbf{Подключён} ($U$ = const)}\\
+\textbf{Действие} & $C$ & $U$ & $E$ & $W$ & $C$ & $q$ & $E$ & $W$\\\midrule
+Раздвинули пластины ($d$\up) & \dn & \up & \textbf{const} & \up & \dn & \dn & \dn & \dn\\
+Увеличили перекрытие ($S$\up) & \up & \dn & \dn & \dn & \up & \up & \textbf{const} & \up\\
+Внесли диэлектрик ($\varepsilon$\up) & \up & \dn & \dn & \dn & \up & \up & \textbf{const} & \up\\
+\bottomrule
+\end{tabularx}}
+\smallskip
+\begin{itemize}
+\item \must\ \textbf{Заземлённая пластина — не нулевой заряд!} Она приобретает заряд, \textbf{равный по модулю и противоположный} заряду другой пластины (недостающее приходит из земли, лишнее уходит).
+\item \textbf{Перетекание заряда}: заряженный $C_1$ соединили с незаряженным $C_2$ $\Rightarrow$ заряд сохраняется, напряжения выравниваются: $q=(C_1+C_2)U$. Энергия при этом \textbf{не сохраняется} — часть уходит в тепло.
+\item Электрометр, подключённый к конденсатору, показывает его \textbf{напряжение}.
+\item \must\ \textbf{«Во сколько раз»} — таблица даёт только направление, число считай пропорциями: $C\sim\dfrac{\varepsilon S}{d}$. \textbf{Подключён}: $q=CU\sim C$, \ $E=\dfrac Ud\sim\dfrac1d$, \ $W=\dfrac{CU^2}{2}\sim C$. \textbf{Отключён}: $U=\dfrac qC\sim\dfrac1C$, \ $E$ от $d$ не зависит, \ $W=\dfrac{q^2}{2C}\sim\dfrac1C$.
+\end{itemize}
+
+%=====================================================================
+\Needspace{10\baselineskip}
+\section{Постоянный ток}
+
+\Needspace{7\baselineskip}
+\subsection{Сила тока, закон Ома, сопротивление}
+\begin{ft}
+\must & Сила тока & $I=\dfrac{\Delta q}{\Delta t}$ & заряд через сечение проводника за единицу времени.\rr
+\must & Закон Ома для участка цепи & $I=\dfrac{U}{R}$ & проверка смыслом: больше $U$ — больше $I$; больше $R$ — меньше $I$.\rr
+\must & Сопротивление проводника & $R=\dfrac{\rho l}{S}$ & $\rho$ — удельное сопротивление (не плотность!). Длиннее и тоньше — больше $R$.
+\end{ft}
+\begin{itemize}
+\item \textbf{Ток есть}, если есть свободные заряды и поле (источник). \textbf{Направление тока} — от «$+$» к «$-$» (как двигались бы положительные заряды); электроны в металле бегут наоборот.
+\item \textbf{Графики}: по $q(t)$ ток $I$ — это \textbf{наклон}; по $I(t)$ заряд $q$ — это \textbf{площадь под графиком} (как путь по графику скорости).
+\item \textbf{ВАХ} $I(U)$ резистора — прямая через 0; $R=U/I$ по любой точке; чем круче прямая, тем меньше $R$. У \textbf{лампы накаливания} график изогнут ($R$ растёт при нагреве): пропорцию закона Ома не применять, но $U$ и $I$ в точке брать можно.
+\end{itemize}
+
+\Needspace{7\baselineskip}
+\subsection{Соединения проводников}
+\noindent{\renewcommand{\arraystretch}{1.3}%
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{30mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \textbf{Последовательно} (друг за другом, без развилок) & \textbf{Параллельно} (между одними и теми же двумя точками)\\\midrule
+\must\ Сила тока & одинаковая: $I=I_1=I_2$ & складывается: $I=I_1+I_2$\\
+\must\ Напряжение & складывается: $U=U_1+U_2$ & одинаковое: $U=U_1=U_2$\\
+\must\ Сопротивление & $R=R_1+R_2$ — больше наибольшего & $\dfrac1R=\dfrac1{R_1}+\dfrac1{R_2}$ — меньше наименьшего\\
+Как делится & $U$ — пропорционально $R$: $\dfrac{U_1}{U_2}=\dfrac{R_1}{R_2}$ & $I$ — обратно пропорционально: $\dfrac{I_1}{I_2}=\dfrac{R_2}{R_1}$ (тока больше там, где $R$ меньше)\\
+$n$ одинаковых $R$ & $nR$ & $R/n$\\
+\der\ Два резистора & — & $R=\dfrac{R_1R_2}{R_1+R_2}$ (во 2 части выводить из $\frac1R=\ldots$)\\
+Где мощность больше & на большем $R$ ($P=I^2R$) & на меньшем $R$ ($P=U^2/R$)\\
+Одно из $R$ выросло & общее растёт & общее \textbf{тоже растёт}\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{\must\ Как упрощать схемы:}
+\begin{itemize}
+\item точки, соединённые проводом без сопротивления, — \textbf{одна точка}: схему можно «распрямить» и перерисовать;
+\item провод (замкнутый ключ, идеальный амперметр) \textbf{параллельно} участку \textbf{закорачивает} его: ток через участок не идёт, $U=0$, участок можно выкинуть;
+\item разомкнутый ключ, идеальный вольтметр, заряженный конденсатор, диод в обратном направлении — \textbf{разрыв}: ток не идёт;
+\item резистор \textbf{не «съедает» ток}: в неразветвлённой цепи ток везде одинаковый (как вода в трубе).
+\end{itemize}
+
+\Needspace{7\baselineskip}
+\subsection{Работа, мощность, тепло}
+\begin{ft}
+\must & Работа тока & $A=qU=UIt$ & годится для любого участка (и для лампы).\rr
+\must & Закон Джоуля–Ленца & $Q=I^2Rt$ & для резистора $Q=A=UIt=\dfrac{U^2}{R}t$.\rr
+\must & Мощность & $P=\dfrac{A}{t}=UI=I^2R=\dfrac{U^2}{R}$ & общий ток (последовательно) — бери $I^2R$; общее напряжение (параллельно) — $U^2/R$.
+\end{ft}
+«Количество теплоты в единицу времени» = тепловая мощность. «Больше $R$ — больше тепла» верно при одинаковом токе; при одинаковом напряжении — наоборот (нихром в чайнике греется, подводящие провода — нет).
+
+\Needspace{7\baselineskip}
+\subsection{ЭДС и закон Ома для полной цепи}
+\begin{ft}
+\must & ЭДС & $\mathcal E=\dfrac{A_{\text{стор}}}{q}$ & работа сторонних сил источника над единичным зарядом. $\mathcal E$ и внутреннее сопротивление $r$ — свойства источника, \textbf{от внешней цепи не зависят}.\rr
+\must & Закон Ома для полной цепи & $I=\dfrac{\mathcal E}{R+r}$ & $R$ — всё внешнее сопротивление.\rr
+\must & Напряжение на клеммах (на внешней цепи) & $U=IR=\mathcal E-Ir$ & $\mathcal E=U+Ir$; $Ir$ — «падение напряжения» внутри источника.\rr
+& Короткое замыкание / разомкнутая цепь & $I_{\text{кз}}=\dfrac{\mathcal E}{r}$; \qquad при $I=0$: $U=\mathcal E$ & \rr
+& Мощности & $P_{\text{полн}}=\mathcal EI$, \ $P_{\text{внеш}}=I^2R$, \ $P_{\text{ист}}=I^2r$ & $P_{\text{ист}}$ — тепло внутри источника. КПД: $\eta=\dfrac{U}{\mathcal E}=\dfrac{R}{R+r}$.\rr
+\der & Максимум мощности во внешней цепи & при $R=r$: \ $P_{\max}=\dfrac{\mathcal E^2}{4r}$ & $P(U)=\dfrac{\mathcal E U-U^2}{r}$ — парабола ветвями вниз.
+\end{ft}
+\begin{itemize}
+\item \textbf{Идеальный источник} («источник постоянного напряжения», $r$ не дано): $r=0$, $U=\mathcal E$ всегда, работает обычный закон Ома.
+\item График $U(I)=\mathcal E-Ir$ — убывающая прямая: пересечение с осью $U$ — это $\mathcal E$, с осью $I$ — $I_{\text{кз}}$, наклон — $r$.
+\item \must\ \textbf{Внешнее $R$ растёт} $\Rightarrow$ $I$ \dn, $U$ на клеммах \up, $P_{\text{ист}}=I^2r$ \dn.
+\item Обозначение ЭДС — $\mathcal E$ (рукописная «Е»), не путать с $\varepsilon$ (диэлектрическая проницаемость).
+\end{itemize}
+
+\Needspace{7\baselineskip}
+\subsection{Элементы цепи}
+\noindent{\renewcommand{\arraystretch}{1.25}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{30mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Амперметр} (идеальный) & включают \textbf{последовательно}; $R_A\approx0$ — как провод.\\\specialrule{0.25pt}{1pt}{1pt}
+\textbf{Вольтметр} (идеальный) & включают \textbf{параллельно}; $R_V\to\infty$ — ток через него не идёт; показывает разность потенциалов точек подключения. \must\ На клеммах источника показывает $U=\mathcal E-Ir$, а $\mathcal E$ — только если ток в цепи не идёт. Показания по фото: \textbf{цена деления} = (разность двух соседних подписанных значений) / (число делений между ними).\\\specialrule{0.25pt}{1pt}{1pt}
+\textbf{Реостат} & $R=\rho l/S$ той части обмотки, по которой реально идёт ток (от вывода до ползунка). Ползунок удлиняет эту часть — $R$ растёт. Сначала найди, \textbf{какая часть включена}.\\\specialrule{0.25pt}{1pt}{1pt}
+\textbf{Диод} (идеальный) & ток \textbf{по стрелке} значка — как провод ($R=0$); \textbf{против стрелки} — разрыв, вся ветвь выключена.\\\specialrule{0.25pt}{1pt}{1pt}
+\textbf{Конденсатор} & пока заряжается — ток идёт; \must\ \textbf{зарядился — разрыв} ($I=0$), но напряжение на нём = напряжению участка, к которому он подключён параллельно. Если ток нигде не идёт — $U_C=\mathcal E$ (на $r$ нет падения). Разряжается через резистор — его энергия уходит в тепло.\\\specialrule{0.25pt}{1pt}{1pt}
+\textbf{Катушка} (идеальная) & при постоянном токе — просто провод ($U=0$). Подробно — §6.\\
+\bottomrule
+\end{tabularx}}
+
+\begin{key}
+\textbf{\must\ Алгоритм «как изменится» (1 часть №14–15 и качественная №21):}
+\begin{enumerate}
+\item Что меняется в элементе: ползунок ($R=\rho l/S$), ключ, добавили/убрали резистор.
+\item Как меняется \textbf{внешнее} сопротивление (последовательно — сумма; параллельно — аккуратно через $1/R$; любое $R$ растёт — общее растёт).
+\item Ток: $I=\dfrac{\mathcal E}{R+r}$.
+\item Напряжение: на клеммах $U=\mathcal E-Ir$; на неизменном резисторе $U=IR$; на изменившемся — $U=\mathcal E-I(\text{всё остальное})$.
+\item Следствия: $P=I^2R$; для пластин конденсатора $E=U/d$ $\to$ $F=qE$; для проводника в магнитном поле $F=BIl$ \ldots
+\end{enumerate}
+В №21 каждый шаг — с названием закона, в конце — \textbf{прямой ответ на вопрос задачи}. Стрелки \up\dn\ в оформлении допустимы.
+\end{key}
+
+%=====================================================================
+\Needspace{10\baselineskip}
+\section{Магнитное поле}
+\noindent{\renewcommand{\arraystretch}{1.25}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{27mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \textbf{Электрическое поле} & \textbf{Магнитное поле}\\\midrule
+Создаётся & любыми зарядами & \textbf{движущимися} зарядами (токами), магнитами\\
+Действует на & любые заряды & движущиеся заряды, токи, магниты; на неподвижный заряд — \textbf{нет}\\
+Характеристика & $\vec E$ & $\vec B$ — вектор магнитной индукции (по касательной к линии)\\
+Линии & от «$+$» к «$-$», начинаются и кончаются на зарядах & \must\ \textbf{замкнутые}; у магнита снаружи из N в S, внутри — из S в N\\
+Сила на заряд & $F=qE$, вдоль $\vec E$ & $F=|q|vB\sin\alpha$, \textbf{перпендикулярно} $\vec v$ и $\vec B$\\
+\bottomrule
+\end{tabularx}}
+\begin{itemize}
+\item \must\ У магнита \textbf{всегда два полюса} — северный N и южный S; разделить нельзя. Разноимённые полюса притягиваются, одноимённые — отталкиваются.
+\item Магнитная стрелка встаёт \textbf{северным концом по $\vec B$}. \textbf{Опыт Эрстеда}: ток поворачивает стрелку $\Rightarrow$ ток создаёт магнитное поле.
+\item Однородное поле: между полюсами подковообразного магнита, внутри длинной катушки. \textbf{Обозначения}: $\otimes$ — от нас (в лист), $\odot$ — на нас.
+\item Поля складываются векторно: $\vec B=\vec B_1+\vec B_2+\ldots$ \quad Параллельные токи \textbf{в одну сторону притягиваются}, в разные — отталкиваются.
+\end{itemize}
+
+\Needspace{16\baselineskip}\textbf{\must\ Правила рук} \quad (\textbf{правая — поле от тока, левая — сила на ток}):\par
+\noindent{\renewcommand{\arraystretch}{1.25}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{34mm}>{\raggedright\arraybackslash}p{35mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Правило} & \textbf{Что находим} & \textbf{Как}\\\midrule
+Правой руки (буравчика) — прямой провод & линии $\vec B$ вокруг тока (окружности) & большой палец — по току; согнутые 4 пальца — куда «закручено» $\vec B$\\\specialrule{0.25pt}{1pt}{1pt}
+Правой руки — виток, катушка & $\vec B$ внутри витка/катушки & 4 пальца — по току в витках; большой палец — $\vec B$ внутри (с этой стороны у катушки N)\\\specialrule{0.25pt}{1pt}{1pt}
+Левой руки — сила Ампера & $\vec F_A$ на проводник с током & 4 пальца — по току; $\vec B$ входит в ладонь; отогнутый большой палец — $\vec F_A$\\\specialrule{0.25pt}{1pt}{1pt}
+Левой руки — сила Лоренца & $\vec F_{\text{Л}}$ на движущийся заряд & 4 пальца — по $\vec v$ для «$+$», \textbf{против} $\vec v$ для «$-$»; $\vec B$ в ладонь; большой палец — $\vec F_{\text{Л}}$\\
+\bottomrule
+\end{tabularx}}
+
+\begin{ft}
+\must & Сила Ампера (на проводник с током) & $F_A=BIl\sin\alpha$ & $\alpha$ — угол между проводником (током) и $\vec B$. Перпендикулярно: $F=BIl$; ток вдоль $\vec B$: $F=0$.\rr
+\must & Сила Лоренца (на движущийся заряд) & $\FL=|q|vB\sin\alpha$ & $\alpha$ — угол между $\vec v$ и $\vec B$. Если угол 90°, синус можно не писать.\rr
+\must & Движение по окружности ($\vec v\perp\vec B$) & $\dfrac{mv^2}{R}=|q|vB$ & 2-й закон Ньютона — во 2 части пишется сразу.\rr
+\der & Радиус & $R=\dfrac{mv}{|q|B}=\dfrac{p}{|q|B}$ & выводить из строки выше.\rr
+\der & Период и частота обращения & $T=\dfrac{2\pi R}{v}=\dfrac{2\pi m}{|q|B}$, \quad $\nu=\dfrac{|q|B}{2\pi m}$ & \textbf{не зависят от скорости!}\rr
+& Ускорение & $a=\dfrac{v^2}{R}=\dfrac{|q|vB}{m}$ & сначала подставь $R$, потом рассуждай.\rr
+& Скрещенные $\vec E\perp\vec B$ & $qE=qvB$ \ $\Rightarrow$ \ $v=\dfrac{E}{B}$ & частица летит прямо, если силы уравновешены.
+\end{ft}
+\begin{itemize}
+\item \must\ $\vec F_{\text{Л}}\perp\vec v$ $\Rightarrow$ сила Лоренца \textbf{работы не совершает}: модуль скорости и кинетическая энергия не меняются, меняется только направление.
+\item Траектория: $\vec v\parallel\vec B$ — прямая ($F=0$); $\vec v\perp\vec B$ — окружность; под углом — винтовая линия. Нейтральная частица не отклоняется.
+\item Частицы: протон $p$ — заряд $+e$, масса $\approx1$ а.е.м.; электрон — $-e$, $9{,}1\cdot10^{-31}$ кг; $\alpha$-частица (ядро $^4_2$He) — $+2e$, 4 а.е.м.
+\item Проводник на нитях или на наклонной плоскости — обычная механика ($m\vec a=\sum\vec F$) с добавленной силой Ампера. Угол наклона плоскости не путать с $\alpha$ в $F=BIl\sin\alpha$.
+\end{itemize}
+
+%=====================================================================
+\Needspace{10\baselineskip}
+\section{Электромагнитная индукция}
+\begin{key}
+\textbf{\must\ Явление ЭМИ:} при \textbf{любом изменении} магнитного потока через контур в нём возникает \textbf{ЭДС индукции}; если контур замкнутый и проводящий — течёт \textbf{индукционный ток}. Нет изменения — нет ЭДС (неподвижный магнит в кольце тока не даёт).
+\end{key}
+\begin{ft}
+\must & Магнитный поток & $\Phi=BS\cos\alpha$ & $\alpha$ — между $\vec B$ и \textbf{нормалью} к плоскости контура. $\vec B\perp$ плоскости: $\Phi=BS$ (макс.); $\vec B$ лежит в плоскости: $\Phi=0$.\rr
+\must & Закон Фарадея & $|\mathcal E_i|=\dfrac{|\Delta\Phi|}{\Delta t}$ & катушка из $N$ витков — умножить на $N$. Точная запись: $\mathcal E_i=-\Phi'(t)$.\rr
+\must & Индукционный ток & $I_i=\dfrac{|\mathcal E_i|}{R}$ & $R$ — сопротивление контура (источника нет, $r$ нет).\rr
+\must & Проводник движется в поле & $|\mathcal E_i|=Blv$ & $\vec v\perp\vec B$, проводник перпендикулярен им обоим (иначе $Blv\sin\alpha$).\rr
+& Что именно меняется & $\begin{array}{@{}l@{}}\mathcal E=\dfrac{\Delta B}{\Delta t}S\cos\alpha;\\[7pt]\mathcal E=B\dfrac{\Delta S}{\Delta t}\cos\alpha\end{array}$ & меняется $B$ (магнит движется, ток в соседней катушке) или площадь $S$ (перемычка на рельсах).\rr
+\der & Вращение рамки & $\Phi=BS\cos\omega t$, \quad $\mathcal E_{\max}=BS\omega$ & $BS$ — амплитуда потока; так работает генератор.
+\end{ft}
+\textbf{По графику $\Phi(t)$}: $|\mathcal E_i|$ — это \textbf{крутизна} графика. Горизонтальный участок — $\mathcal E=0$, тока нет; самый крутой участок — $\mathcal E$ максимальна.
+
+\begin{key}
+\textbf{\must\ Правило Ленца:} индукционный ток направлен так, что его магнитное поле \textbf{препятствует изменению} магнитного потока, которое этот ток вызвало.\\[2pt]
+\textbf{Алгоритм:} (1) куда направлено внешнее $\vec B$ сквозь контур; (2) поток \textbf{растёт} или \textbf{убывает}; (3) растёт $\Rightarrow$ $\vec B_{\text{инд}}$ \textbf{против} $\vec B$; убывает $\Rightarrow$ $\vec B_{\text{инд}}$ \textbf{по} $\vec B$; (4) по $\vec B_{\text{инд}}$ правой рукой (виток) — направление тока.
+\end{key}
+\textbf{Следствия Ленца («контур сопротивляется»):}
+\begin{itemize}
+\item магнит \textbf{вдвигают} в проводящее кольцо — кольцо \textbf{отталкивается}; \textbf{выдвигают} — \textbf{притягивается} (тянется за магнитом);
+\item кольцо из диэлектрика (дерево, резина) или разрезанное — \textbf{тока нет}, на магнит не реагирует;
+\item перемычку на рельсах тормозит сила Ампера индукционного тока — двигать её нужно внешней силой \textbf{даже без трения}; сила больше там, где больше $\mathcal E_i$; работа внешней силы уходит в тепло;
+\item две катушки одна в другой: ток в первой растёт $\Rightarrow$ поле второй направлено против поля первой.
+\end{itemize}
+
+%=====================================================================
+\Needspace{10\baselineskip}
+\section{Самоиндукция и катушка}
+\begin{ft}
+\must & Индуктивность & $\Phi=LI$ & $L$ зависит \textbf{только от катушки}: число витков, размеры, сердечник (железный сильно увеличивает $L$).\rr
+\must & ЭДС самоиндукции & $|\mathcal E_{si}|=L\dfrac{|\Delta I|}{\Delta t}$ & точно: $\mathcal E_{si}=-L\,I'(t)$; при равномерном изменении тока это одно и то же.\rr
+\must & Энергия магнитного поля катушки & $W=\dfrac{LI^2}{2}$ &
+\end{ft}
+\textbf{Самоиндукция} — та же ЭМИ, но поток меняется из-за изменения \textbf{собственного} тока контура. По графику $I(t)$: $|\mathcal E_{si}|$ — это крутизна; $I=\text{const}$ $\Rightarrow$ $\mathcal E_{si}=0$.
+
+\textbf{Катушка — «инертность тока»} (как масса в механике):
+\begin{itemize}
+\item \must\ \textbf{замкнули} — ток через катушку нарастает \textbf{постепенно} ($\mathcal E_{si}$ против тока);
+\item \must\ \textbf{разомкнули} — $\mathcal E_{si}$ поддерживает ток \textbf{в том же направлении}, катушка работает как источник; ток спадает постепенно, энергия $LI^2/2$ уходит в тепло в подключённых к ней резисторах. Через резистор, стоящий параллельно катушке, ток при этом может \textbf{сменить направление};
+\item лампа параллельно катушке: напряжение на лампе $=|\mathcal E_{si}|$. Ток в катушке растёт равномерно — лампа горит ровно; ток постоянный — не горит.
+\end{itemize}
+
+\textbf{Конденсатор и катушка — двойники:}\par
+\noindent{\renewcommand{\arraystretch}{1.25}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{50mm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \textbf{Конденсатор $C$} & \textbf{Катушка $L$}\\\midrule
+Запасает энергию & электрического поля, $\dfrac{CU^2}{2}$ & магнитного поля, $\dfrac{LI^2}{2}$\\
+Не может измениться скачком & напряжение (заряд) & ток\\
+Цепь постоянного тока, всё установилось & разрыв: $I=0$, $U$ = напряжению параллельного участка & провод: $U=0$, ток идёт\\
+Характеристика зависит & только от устройства ($S$, $d$, $\varepsilon$) & только от устройства (витки, размеры, сердечник)\\
+\bottomrule
+\end{tabularx}}
+
+%=====================================================================
+\Needspace{10\baselineskip}
+\section{Колебательный контур (LC)}
+Конденсатор $C$ + катушка $L$. Если сопротивления нет (\textbf{идеальный контур}) — \textbf{свободные незатухающие гармонические} колебания заряда, напряжения и тока. Есть резистор — колебания затухают, энергия уходит в тепло.
+\begin{ft}
+\must & Формула Томсона & $T=2\pi\sqrt{LC}$ & $T\sim\sqrt{L}$, $T\sim\sqrt{C}$: $C$ в 4 раза \up\ $\Rightarrow$ $T$ в 2 раза \up.\rr
+\must & Связи & $\omega=\dfrac{2\pi}{T}=2\pi\nu=\dfrac{1}{\sqrt{LC}}$, \quad $\nu=\dfrac1T$ & $\omega$ — циклическая (рад/с), $\nu$ — обычная (Гц).\rr
+\must & Заряд, напряжение, ток & $q=q_m\cos\omega t$, \quad $u=\dfrac{q}{C}$, \quad $i=q'(t)$ & $\cos$ — если при $t=0$ конденсатор заряжен; если при $t=0$ ток максимален — $\sin$.\rr
+\must & Амплитуды & $I_m=q_m\omega$, \qquad $U_m=\dfrac{q_m}{C}$ & $I_m=\dfrac{2\pi q_m}{T}$.\rr
+\must & Закон сохранения энергии & $\begin{array}{@{}l@{}}\dfrac{Cu^2}{2}+\dfrac{Li^2}{2}=\dfrac{CU_m^2}{2}\\[8pt]\qquad=\dfrac{LI_m^2}{2}=\dfrac{q_m^2}{2C}\end{array}$ & в любой момент; главный инструмент задач 2 части.\rr
+\must & Длина электромагнитной волны & $\lambda=cT=\dfrac{c}{\nu}$ & «контур настроен на волну $\lambda$» $\Rightarrow$ его период $T=\lambda/c$.
+\end{ft}
+
+\Needspace{30mm}
+\textbf{Один период по четвертям} (при $t=0$ конденсатор заряжен):\par
+\noindent{\renewcommand{\arraystretch}{1.2}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{30mm}*{5}{>{\centering\arraybackslash}X}@{}}
+\toprule
+\textbf{Момент} & $0$ & $T/4$ & $T/2$ & $3T/4$ & $T$\\\midrule
+Заряд $q$ & $+q_m$ & 0 & $-q_m$ (перезарядился) & 0 & $+q_m$\\
+Ток $|i|$ & 0 & $I_m$ & 0 & $I_m$ (обратно) & 0\\
+Вся энергия — в & конденсаторе & катушке & конденсаторе & катушке & конденсаторе\\
+\bottomrule
+\end{tabularx}}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=a1,width=0.52\linewidth,height=3.1cm,axis lines=middle,xmin=0,xmax=1.1,ymin=-1.35,ymax=1.35,
+ xtick={0.25,0.5,0.75,1},xticklabels={$\frac T4$,$\frac T2$,$\frac{3T}4$,$T$},ytick={-1,1},yticklabels={$-q_m$,$q_m$},
+ xlabel={$t$},ylabel={$q$},every axis x label/.style={at={(current axis.right of origin)},anchor=west},
+ every axis y label/.style={at={(current axis.above origin)},anchor=south},ticklabel style={font=\footnotesize},
+ grid=none,samples=120,domain=0:1.05]
+\addplot[black,thick] {cos(deg(2*pi*x))};
+\end{axis}
+\begin{axis}[at={(a1.east)},anchor=west,xshift=6mm,width=0.52\linewidth,height=3.1cm,axis lines=middle,xmin=0,xmax=1.1,ymin=-1.35,ymax=1.35,
+ xtick={0.25,0.5,0.75,1},xticklabels={$\frac T4$,$\frac T2$,$\frac{3T}4$,$T$},ytick={-1,1},yticklabels={$-I_m$,$I_m$},
+ xlabel={$t$},ylabel={$i$},every axis x label/.style={at={(current axis.right of origin)},anchor=west},
+ every axis y label/.style={at={(current axis.above origin)},anchor=south},ticklabel style={font=\footnotesize},
+ samples=120,domain=0:1.05]
+\addplot[black,thick] {-sin(deg(2*pi*x))};
+\end{axis}
+\end{tikzpicture}
+
+\begin{tikzpicture}
+\begin{axis}[name=a3,width=0.52\linewidth,height=2.9cm,axis lines=middle,xmin=0,xmax=1.1,ymin=0,ymax=1.3,
+ xtick={0.25,0.5,0.75,1},xticklabels={$\frac T4$,$\frac T2$,$\frac{3T}4$,$T$},ytick={1},yticklabels={$W$},
+ xlabel={$t$},ylabel={$W_C$ — энергия: нули гладкие},every axis x label/.style={at={(current axis.right of origin)},anchor=west},
+ every axis y label/.style={at={(current axis.above origin)},anchor=south west},ticklabel style={font=\footnotesize},label style={font=\footnotesize},
+ samples=120,domain=0:1.05]
+\addplot[black,thick] {cos(deg(2*pi*x))^2};
+\end{axis}
+\begin{axis}[at={(a3.east)},anchor=west,xshift=6mm,width=0.52\linewidth,height=2.9cm,axis lines=middle,xmin=0,xmax=1.1,ymin=0,ymax=1.3,
+ xtick={0.25,0.5,0.75,1},xticklabels={$\frac T4$,$\frac T2$,$\frac{3T}4$,$T$},ytick={1},yticklabels={$U_m$},
+ xlabel={$t$},ylabel={$|u|$ — модуль: нули острые},every axis x label/.style={at={(current axis.right of origin)},anchor=west},
+ every axis y label/.style={at={(current axis.above origin)},anchor=south west},ticklabel style={font=\footnotesize},label style={font=\footnotesize},
+ samples=240,domain=0:1.05]
+\addplot[black,thick] {abs(cos(deg(2*pi*x)))};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\vspace{-4pt}
+\begin{itemize}
+\item \must\ $q$ и $u$ меняются вместе ($u=q/C$); ток сдвинут на \textbf{четверть периода}: $q=0$ $\Leftrightarrow$ $|i|=I_m$; $|q|=q_m$ $\Leftrightarrow$ $i=0$.
+\item \must\ Энергии $W_C$ и $W_L$ всегда $\ge0$ и колеблются с периодом $\boldsymbol{T/2}$ (частота $2\nu$); их сумма постоянна. $W_L$ — тот же график, что $W_C$, сдвинутый на $T/4$.
+\item \must\ \textbf{Модуль} ($|q|$, $|u|$, $|i|$) тоже $\ge0$ и тоже с периодом $T/2$ — отличай по \textbf{форме нулей}: у модуля нули \textbf{острые} («галочка», как $|\cos|$), у энергии — \textbf{гладкие}, график касается оси (как $\cos^2$). Так различают «модуль напряжения на конденсаторе» и «энергию конденсатора».
+\item \must\ От максимума до нуля — $\boldsymbol{T/4}$; от $+$max до $-$max — $T/2$. По таблице или графику: время «от max до 0» умножить на 4 $=T$.
+\item График «заряда конденсатора» — это заряд \textbf{одной пластины}; у другой знак противоположный. Знак тока зависит от выбранного направления.
+\end{itemize}
+
+\textbf{Аналогия с пружинным маятником} (всё переводится один к одному):\par
+\noindent{\renewcommand{\arraystretch}{1.35}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{22mm}*{6}{>{\centering\arraybackslash}X}>{\centering\arraybackslash}p{30mm}@{}}
+\toprule
+Маятник & $x$ & $v=x'$ & $m$ & $k$ & $\dfrac{mv^2}{2}$ & $\dfrac{kx^2}{2}$ & $T=2\pi\sqrt{\dfrac mk}$\\\midrule
+LC-контур & $q$ & $i=q'$ & $L$ & $\dfrac1C$ & $\dfrac{Li^2}{2}$ & $\dfrac{q^2}{2C}$ & $T=2\pi\sqrt{LC}$\\
+\bottomrule
+\end{tabularx}}
+
+\end{document}

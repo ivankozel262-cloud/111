@@ -1,0 +1,68 @@
+% Рисунки конспекта для страницы в приложении. Сборка: tools/fiz/build_fig.sh (нужны xelatex и pdftocairo).
+% Те же рисунки, что в PDF «Электродинамика — конспект», но схема переложена в два столбца под экран телефона,
+% а четыре графика контура — по одному на картинку (на телефоне идут друг под другом).
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\usepackage{amsmath}
+\usepackage{unicode-math}
+\setmainfont{DejaVu Sans}
+\setmathfont{DejaVu Math TeX Gyre}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+
+% 1. Схема раздела (в PDF — четыре блока в ряд; здесь — два столбца)
+\begin{tikzpicture}[
+  box/.style={draw,thick,align=center,inner sep=3pt,text width=#1,minimum height=12mm},
+  box/.default=40mm,
+  lab/.style={font=\footnotesize\itshape,midway,left},
+  >=Stealth]
+\node[box] (q) at (0,0) {\textbf{Заряды} $q$\\(неподвижные)};
+\node[box,below=7mm of q] (E) {\textbf{§1 Электрическое поле}\\$\vec E,\ \varphi$;\ \ $F=qE$};
+\node[box,below=7mm of E] (I) {\textbf{§3 Ток} $I$ — упорядоченное движение зарядов};
+\node[box,below=7mm of I] (B) {\textbf{§4 Магнитное поле} $\vec B$\\ действует на токи и движущиеся заряды};
+\node[box,below=9mm of B] (M) {\textbf{§5 ЭМИ}: меняется поток $\Phi$ $\Rightarrow$ ЭДС индукции};
+\node[box,below=9mm of M] (L) {\textbf{§6 Самоиндукция}: катушка запасает энергию поля $\vec B$};
+\node[box=34mm,left=17mm of E] (C) {\textbf{§2 Конденсатор}\\запасает энергию поля $\vec E$};
+\node[box=34mm] (LC) at (C|-L) {\textbf{§7 LC-контур}: энергия переходит $C\leftrightarrow L$};
+\draw[->,thick] (q) -- (E);
+\draw[->,thick] (E) -- (I);
+\draw[->,thick] (I) -- (B);
+\draw[->,thick] (E) -- (C);
+\draw[->,thick] (B) -- node[lab]{меняется} (M);
+\draw[->,thick] (M) -- node[lab]{свой ток} (L);
+\draw[->,thick] (L) -- (LC);
+\draw[->,thick] (C) -- (LC);
+\end{tikzpicture}
+
+% 2–5. Графики контура (при t = 0 конденсатор заряжен) — как в PDF
+\pgfplotsset{lc/.style={width=8.6cm,height=3.6cm,axis lines=middle,xmin=0,xmax=1.1,
+ xtick={0.25,0.5,0.75,1},xticklabels={$\frac T4$,$\frac T2$,$\frac{3T}4$,$T$},xlabel={$t$},
+ every axis x label/.style={at={(current axis.right of origin)},anchor=west},
+ every axis y label/.style={at={(current axis.above origin)},anchor=south west},
+ ticklabel style={font=\footnotesize},label style={font=\footnotesize},domain=0:1.05}}
+\begin{tikzpicture}
+\begin{axis}[lc,ymin=-1.35,ymax=1.35,ytick={-1,1},yticklabels={$-q_m$,$q_m$},ylabel={$q$},samples=120]
+\addplot[black,thick] {cos(deg(2*pi*x))};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[lc,ymin=-1.35,ymax=1.35,ytick={-1,1},yticklabels={$-I_m$,$I_m$},ylabel={$i$},samples=120]
+\addplot[black,thick] {-sin(deg(2*pi*x))};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[lc,height=3.3cm,ymin=0,ymax=1.3,ytick={1},yticklabels={$W$},ylabel={$W_C$ — энергия: нули гладкие},samples=120]
+\addplot[black,thick] {cos(deg(2*pi*x))^2};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[lc,height=3.3cm,ymin=0,ymax=1.3,ytick={1},yticklabels={$U_m$},ylabel={$|u|$ — модуль: нули острые},samples=240]
+\addplot[black,thick] {abs(cos(deg(2*pi*x)))};
+\end{axis}
+\end{tikzpicture}
+
+\end{document}
