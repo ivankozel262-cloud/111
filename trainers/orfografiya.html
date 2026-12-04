@@ -231,7 +231,6 @@ body.sentmode .mlist .w{font-size:1.02rem;line-height:1.45}
   <nav class="tabs" role="tablist" aria-label="Режимы">
     <button role="tab" id="t-drill" data-tab="drill" aria-selected="true">Правила</button>
     <button role="tab" id="t-ege" data-tab="ege" aria-selected="false">Как на ЕГЭ</button>
-    <button role="tab" id="t-errs" data-tab="errs" aria-selected="false">Ошибки<span class="cnt" id="errCnt" data-zero>0</span></button>
     <button role="tab" id="t-stats" data-tab="stats" aria-selected="false">Итоги</button>
   </nav>
 
@@ -258,10 +257,6 @@ body.sentmode .mlist .w{font-size:1.02rem;line-height:1.45}
       <p class="hint" id="eHint"></p>
       <div class="actions"><button class="btn primary" id="eCheck">Проверить</button><button class="btn" id="eNew">Новый вариант</button></div>
       <div class="eres" id="eRes" hidden></div>
-    </section>
-
-    <section id="p-errs" role="tabpanel" aria-labelledby="t-errs" hidden>
-      <div id="errsBody"></div>
     </section>
 
     <section id="p-stats" role="tabpanel" aria-labelledby="t-stats" hidden>
@@ -354,7 +349,7 @@ function sanitize(o){
 let S = blank();
 function loadState(){ try { const raw = localStorage.getItem(LS_KEY); if (raw) return sanitize(JSON.parse(raw)); } catch (e) {} return blank(); }
 function saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) {} }
-function commit(){ S.upd = Date.now(); saveLocal(); renderBadges(); renderTasks(); }
+function commit(){ S.upd = Date.now(); saveLocal(); }
 function setSync(){
   $('sync').textContent = 'Офлайн-версия: прогресс хранится только в этом браузере на этом устройстве и не связан с тренажёрами в Claude.';
 }
@@ -403,20 +398,15 @@ function explainHTML(it, compact){
 let current = 'drill';
 function showTab(name){
   current = name;
-  for (const t of ['drill', 'ege', 'errs', 'stats']) {
+  for (const t of ['drill', 'ege', 'stats']) {
     $('t-' + t).setAttribute('aria-selected', String(t === name));
     $('p-' + t).hidden = t !== name;
   }
-  if (name === 'errs') renderErrs();
   if (name === 'stats') renderStats();
   if (name === 'ege' && !E.rows) newEge();
   try { localStorage.setItem('ege-offline-tab', name); } catch (e) {}
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
-function renderBadges(){
-  const n = Object.keys(S.errs).length, c = $('errCnt');
-  c.textContent = n; if (n) c.removeAttribute('data-zero'); else c.setAttribute('data-zero', '');
-}
 
 /* ================= drill ================= */
 const makeFilters = () => [
@@ -432,7 +422,7 @@ function renderChips(){
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; startDrill(FILTERS.find(f => f.id === b.dataset.f)); });
 
 function buildSession(filter){
-  const pool = filter.id === 'errs' ? Object.keys(S.errs).map(id => BYID[id]).filter(Boolean) : ITEMS.filter(filter.fn);
+  const pool = ITEMS.filter(filter.fn);
   const n = Math.min(TASK.sessionLen, pool.length), out = [];
   if (filter.id === 'all') {
     const by = {}; pool.forEach(it => (by[it.r] = by[it.r] || []).push(it));
@@ -450,7 +440,7 @@ function buildSession(filter){
 function startDrill(filter){
   D.filter = filter; D.list = buildSession(filter); D.i = 0; D.res = [];
   renderChips();
-  $('dTitle').textContent = filter.id === 'errs' ? 'Работа над ошибками' : (filter.title || filter.label);
+  $('dTitle').textContent = filter.title || filter.label;
   $('dDone').hidden = true; $('dCard').hidden = false;
   if (!D.list.length) { $('dCard').hidden = true; $('dDone').hidden = false;
     $('dDone').innerHTML = '<p>Здесь пока нет слов.</p>'; $('dProg').textContent = ''; return; }
@@ -496,10 +486,9 @@ function finishDrill(){
   $('dProg').textContent = `${D.list.length} / ${D.list.length}`;
   $('dDone').innerHTML =
     `<h2>${okN} из ${D.list.length}</h2>` +
-    (bad.length ? `<p>Ошибки в этой серии (они уже в списке «Ошибки»):</p><ul class="mlist">${bad.map(missLi).join('')}</ul>`
+    (bad.length ? `<p>Ошибки в этой серии — эти слова ещё вернутся в вариантах «Как на ЕГЭ»:</p><ul class="mlist">${bad.map(missLi).join('')}</ul>`
                 : '<p>Без ошибок.</p>') +
-    `<div class="actions"><button class="btn primary" id="dAgain">Ещё серия</button>` +
-    (Object.keys(S.errs).length ? `<button class="btn" id="dErr">Повторить ошибки</button>` : '') + `</div>`;
+    `<div class="actions"><button class="btn primary" id="dAgain">Ещё серия</button></div>`;
 }
 function missLi(it){
   const R = RULE[it.r];
@@ -507,8 +496,7 @@ function missLi(it){
     `<span class="ref">${esc(R.ref)}</span><span class="m">${esc(R.title)}${it.x ? '<span class="x">исключение</span>' : ''}</span></li>`;
 }
 $('dDone').addEventListener('click', e => {
-  if (e.target.closest('#dAgain')) startDrill(D.filter.id === 'errs' ? FILTERS[0] : D.filter);
-  if (e.target.closest('#dErr')) startDrill({ id: 'errs', label: 'Ошибки', fn: () => true });
+  if (e.target.closest('#dAgain')) startDrill(D.filter);
 });
 document.addEventListener('keydown', e => {
   if (current !== 'drill' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -525,10 +513,10 @@ document.addEventListener('keydown', e => {
 });
 
 /* ================= EGE mode ================= */
-const E = { rows: null, picks: null, checked: false };
+const E = { rows: null, picks: null, checked: false, recent: [] };
 const rowHit = picks => G.mode === 'same' ? picks.every(x => x !== null && x === picks[0]) : picks.every(x => x === G.target);
 function genEge(){
-  const pool = ITEMS.filter(G.pool), used = new Set();
+  const pool = ITEMS.filter(G.pool), used = new Set(), recent = new Set(E.recent.flat());
   const nOk = G.nTarget[0] + Math.floor(Math.random() * (G.nTarget[1] - G.nTarget[0] + 1));
   const flags = shuffle([...Array(G.rows)].map((_, i) => i < nOk));
   return flags.map(hit => {
@@ -551,7 +539,7 @@ function genEge(){
       for (const l of seq) {
         const cand = pool.filter(it => (l === null ? it.a !== G.target : it.a === l) && !used.has(it.id) && !words.includes(it));
         if (!cand.length) { fail = true; break; }
-        const it = cand[pickIndex(cand, x => wordWeight(x) * (rr.has(x.r) ? 0.3 : 1))];
+        const it = cand[pickIndex(cand, x => wordWeight(x) * (rr.has(x.r) ? 0.3 : 1) * (recent.has(x.id) ? 0.1 : 1))];
         words.push(it); rr.add(it.r);
       }
       if (fail) continue;
@@ -561,11 +549,37 @@ function genEge(){
     return null;
   }).filter(Boolean);
 }
+/* Работа над ошибками без отдельной вкладки: в каждый вариант попадают слова, в которых были ошибки
+   (3 — если в варианте 10 слов и больше, иначе 2). Слово встаёт на место слова с той же буквой
+   (в 13–15 — с тем же ответом «слитно»/«НН» или нет), поэтому верный ответ ряда не меняется.
+   Слова из двух последних вариантов не подставляются: между повторами есть пауза.
+   Слово уходит из скрытого списка после двух верных ответов подряд (record). */
+function injectErrs(rows){
+  const slots = [];
+  rows.forEach((row, ri) => row.words.forEach((_, wi) => slots.push([ri, wi])));
+  const want = slots.length >= 10 ? 3 : 2;
+  const at = ([ri, wi]) => rows[ri].words[wi];
+  const fits = (w, it) => G.mode === 'same' ? w.a === it.a : (w.a === G.target) === (it.a === G.target);
+  const inVar = new Set(slots.map(s => at(s).id)), recent = new Set(E.recent.flat());
+  const locked = new Set(slots.filter(s => S.errs[at(s).id]).map(s => s.join()));
+  let placed = locked.size;
+  const queue = shuffle(Object.keys(S.errs).map(id => BYID[id]).filter(w => w && G.pool(w) && !inVar.has(w.id) && !recent.has(w.id)));
+  for (const w of queue) {
+    if (placed >= want) break;
+    const free = shuffle(slots.filter(s => !locked.has(s.join()) && fits(w, at(s))));
+    if (!free.length) continue;
+    const s = free.find(([ri, wi]) => !rows[ri].words.some((x, k) => k !== wi && x.r === w.r)) || free[0];
+    rows[s[0]].words[s[1]] = w;
+    locked.add(s.join()); placed++;
+  }
+  return rows;
+}
 function pkHTML(it, ri, wi){
   return `<span class="pk">${it.o.map(l => `<button class="${l.length > 1 ? 'wide' : ''}" data-r="${ri}" data-w="${wi}" data-l="${esc(l)}" aria-pressed="false" aria-label="Ряд ${ri + 1}, слово ${wi + 1}: ${esc(l)}">${esc(l)}</button>`).join('')}</span>`;
 }
 function newEge(){
-  E.rows = genEge(); E.picks = E.rows.map(r => r.words.map(() => null)); E.checked = false;
+  E.rows = injectErrs(genEge()); E.picks = E.rows.map(r => r.words.map(() => null)); E.checked = false;
+  E.recent = [...E.recent, E.rows.flatMap(r => r.words.map(w => w.id))].slice(-2);
   $('eTask').innerHTML = `<b>${TASK.num}.</b> ${esc(G.text)}`;
   $('eRows').innerHTML = E.rows.map((row, ri) =>
     `<li class="row" id="row${ri}"><span class="rn">${ri + 1})</span><div class="rws">` +
@@ -635,20 +649,6 @@ $('eCheck').addEventListener('click', () => {
   res.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 });
 
-/* ================= errors ================= */
-function renderErrs(){
-  const ids = Object.keys(S.errs).filter(id => BYID[id]).sort((a, b) => S.errs[b][0] - S.errs[a][0]);
-  if (!ids.length) { $('errsBody').innerHTML = '<div class="empty">Ошибок пока нет. Сюда попадает каждое слово, в котором ты ошибся, и уходит после двух верных ответов подряд.</div>'; return; }
-  $('errsBody').innerHTML =
-    `<p class="lead">${ids.length} ${plural(ids.length, 'слово', 'слова', 'слов')}. Слово уходит из списка после двух верных ответов подряд.</p>` +
-    `<div class="actions" style="margin-bottom:12px"><button class="btn primary" id="errTrain">Тренировать ошибки</button></div>` +
-    `<div class="box"><ul class="mlist">${ids.map(id => {
-      const it = BYID[id], m = S.errs[id];
-      return missLi(it).replace('</span></li>', ` · ошибок: ${m[0]}${m[1] ? `, верно подряд: ${m[1]}` : ''}</span></li>`);
-    }).join('')}</ul></div>`;
-}
-$('errsBody').addEventListener('click', e => { if (e.target.closest('#errTrain')) { showTab('drill'); startDrill({ id: 'errs', label: 'Ошибки', fn: () => true }); } });
-
 /* ================= stats ================= */
 function renderStats(){
   let n = 0, ok = 0;
@@ -664,7 +664,7 @@ function renderStats(){
     `<div class="tile"><b>${seen}<small style="font-size:.6em;color:var(--muted)">/${ITEMS.length}</small></b><span>слов встречено</span></div>` +
     `<div class="tile"><b>${S.ege.sets}</b><span>${plural(S.ege.sets, 'вариант', 'варианта', 'вариантов')} ЕГЭ</span></div>` +
     `<div class="tile"><b>${S.ege.full}</b><span>из них на 1 балл</span></div>` +
-    `<div class="tile"><b>${Object.keys(S.errs).length}</b><span>в списке ошибок</span></div>` +
+    `<div class="tile"><b>${S.ege.sets ? Math.round(S.ege.full / S.ege.sets * 100) + '%' : '—'}</b><span>вариантов на 1 балл</span></div>` +
     `</div>` +
     `<div class="box">${rows.map(({ r, v, total }) => {
       const p = v[0] ? Math.round(v[1] / v[0] * 100) : null;
@@ -677,7 +677,7 @@ function renderStats(){
 }
 $('resetBox').addEventListener('click', e => {
   if (e.target.closest('#reset')) {
-    $('resetBox').innerHTML = `<div class="confirm"><p>Удалить всю статистику и список ошибок по заданию ${TASK.num}?</p>` +
+    $('resetBox').innerHTML = `<div class="confirm"><p>Удалить всю статистику по заданию ${TASK.num}?</p>` +
       `<button class="btn small danger" id="resetYes">Да, сбросить</button><button class="btn small" id="resetNo">Отмена</button></div>`;
   } else if (e.target.closest('#resetYes')) {
     S = blank(); commit(); renderStats(); restoreReset();
@@ -687,16 +687,9 @@ function restoreReset(){ $('resetBox').innerHTML = '<button class="btn small dan
 
 /* ================= tasks ================= */
 function renderTasks(){
-  $('tasks').innerHTML = ALL.map(x => {
-    let n = 0;
-    try {
-      const o = x.task.key === TASK.key ? S : JSON.parse(localStorage.getItem('ege-offline-' + x.task.key) || 'null');
-      n = o && o.errs ? Object.keys(o.errs).length : 0;
-    } catch (e) {}
-    return `<button class="tk" data-k="${x.task.key}" aria-pressed="${x.task.key === TASK.key}" ` +
-      `aria-label="Задание ${x.task.num}: ${esc(x.task.title)}"><b>${x.task.num}</b><span>${esc(x.task.short)}</span>` +
-      (n ? `<i title="слов в списке ошибок">${n}</i>` : '') + `</button>`;
-  }).join('');
+  $('tasks').innerHTML = ALL.map(x =>
+    `<button class="tk" data-k="${x.task.key}" aria-pressed="${x.task.key === TASK.key}" ` +
+    `aria-label="Задание ${x.task.num}: ${esc(x.task.title)}"><b>${x.task.num}</b><span>${esc(x.task.short)}</span></button>`).join('');
 }
 $('tasks').addEventListener('click', e => {
   const b = e.target.closest('.tk');
@@ -715,9 +708,10 @@ function loadTask(key){
   $('hdTitle').textContent = TASK.title;
   $('hdSub').textContent = TASK.sub;
   try { localStorage.setItem('ege-offline-task', TASK.key); } catch (e) {}
-  restoreReset(); renderTasks(); renderBadges(); setSync();
+  E.recent = [];
+  restoreReset(); renderTasks(); setSync();
   startDrill(FILTERS[0]);
-  if (current === 'ege') newEge(); else if (current === 'errs') renderErrs(); else if (current === 'stats') renderStats();
+  if (current === 'ege') newEge(); else if (current === 'stats') renderStats();
 }
 
 /* ================= boot ================= */
