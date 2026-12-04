@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Теория 11–15 · электродинамика</title>
+<title>Теория 11–15 · электродинамика по заданиям</title>
 <style>
   @font-face { font-family: "EgeMath"; font-display: block; src: url(data:font/woff;base64,__FONT__) format("woff"); }
   :root {
@@ -71,6 +71,12 @@
   .card > h3.sec:first-child, .toc + h3.sec { margin-top: 4px; }
   h3.sec .num { flex: none; }
   p.lead { margin-top: 16px; }
+  p.note { font-size: 14px; color: var(--muted); }
+  p.fl { font-size: 19px; line-height: 1.7; margin: 6px 0 8px; }
+  .box.check { border-width: 1px; border-color: var(--line); background: var(--soft); }
+  .box.check p { font-size: 14.5px; line-height: 1.42; }
+  .card > .box.check:first-child { margin-top: 0; }
+  .box.check + .toc { margin-top: 0; }
 
   /* Рамка — как в PDF */
   .box { border: 2px solid var(--ink); border-radius: 14px; padding: 10px 12px 2px; margin: 12px 0 14px; }
@@ -167,12 +173,12 @@
   </div>
 </div>
 __BODY__
-<a class="go" href="../index.html#t=electro" target="_top">Тренажёр «Электродинамика 11–15» →<span>Задания по этим параграфам. Оптика (зеркало, линза, преломление) — во вкладке «Оптика» тренажёра.</span></a>
-<div class="end">Конец конспекта · §1–§7<br>Текст — PDF «Электродинамика — конспект» без изменений; рисунки переложены под экран телефона.</div>
+<a class="go" href="../index.html#t=electro" target="_top">Тренажёр «Электродинамика 11–15» →<span>Задания 11–15 с разбором; в нём можно взять серию по одному номеру.</span></a>
+<div class="end">Конец теории · задания 11–15<br>Текст — PDF «Электродинамика — конспект», разложенный по заданиям, без изменений; оптика — из вкладки «Оптика» тренажёра; рисунки переложены под экран телефона.</div>
 </main>
 <script>
 (function () {
-  var KEY = 'fiz_teoriya_11_15_v1';   // где остановился: прокрутка страницы
+  var KEY = 'fiz_teoriya_11_15_v2';   // где остановился: прокрутка страницы (v2 — страница по заданиям)
   var bar = document.getElementById('bar');
   var chips = [].slice.call(document.querySelectorAll('.chip'));
   var parts = [].slice.call(document.querySelectorAll('.part'));

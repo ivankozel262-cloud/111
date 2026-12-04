@@ -2,7 +2,7 @@
 // Как добавить тренажёр — см. ТЗ_для_Opus.md.
 self.EGE_DATA = {
   // Меняй при ЛЮБОМ изменении файлов: по этой строке телефон обновляет офлайн-кэш.
-  version: "2026-12-04-1",
+  version: "2026-12-04-2",
 
   subjects: [
     { id: "math", title: "Математика" },
@@ -33,7 +33,7 @@ self.EGE_DATA = {
     { id: "rus-14",     subject: "rus",  title: "№14. Слитно, дефис, раздельно",         file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t14" }, days: [2, 3, 5], ready: true },
     { id: "rus-15",     subject: "rus",  title: "№15. Н и НН",                           file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t15" }, days: [2, 3, 5], ready: true },
 
-    // Теория — весь конспект «Электродинамика — конспект» (PDF, 9 стр.). Собирается из tools/fiz/: python3 tools/fiz/build_theory.py
+    // Теория — конспект «Электродинамика — конспект» (PDF, 9 стр.), разложенный по заданиям 11, 12, 13, 14–15, + оптика. Сборка: python3 tools/fiz/build_theory.py
     { id: "fiz-teoriya", subject: "phys", title: "Теория 11–15: электродинамика",        file: "trainers/fiz-teoriya.html", days: [], ready: true },
 
     { id: "termo",      subject: "phys", title: "МКТ и термодинамика 7–10",              file: "trainers/termo.html",      days: [6], ready: true },

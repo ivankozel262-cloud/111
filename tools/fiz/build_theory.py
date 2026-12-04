@@ -1,4 +1,8 @@
-"""Собирает trainers/fiz-teoriya.html — конспект «Электродинамика — конспект» (физика, задания 11–15) для приложения.
+"""Собирает trainers/fiz-teoriya.html — теорию по физике к заданиям 11–15 для приложения.
+
+Страница разложена по заданиям (с 04.12.2026): Общее · 11 · 12 · 13 · 14–15. Какой кусок конспекта куда идёт — PLAN ниже.
+Каждый кусок (строка таблицы формул, пункт списка, абзац, рамка, таблица, рисунок) стоит ровно в одном месте:
+сборка падает, если кусок потерян или повторён.
 
 Источник — tools/fiz/konspekt.tex (+ preamble.tex): исходник PDF «Электродинамика — конспект» (9 стр.),
 восстановленный 04.12.2026 из чата, где PDF собирался (05.11.2026), со всеми правками того чата,
@@ -7,7 +11,9 @@
 Формулы переводятся в MathML через pandoc. Шрифт формул — DejaVu Math TeX Gyre (как в PDF), урезанный до нужных
 знаков; если шрифта в системе нет, берётся уже урезанный tools/fiz/math.woff.
 
-Поправить текст — в konspekt.tex, потом из корня репозитория:  python3 tools/fiz/build_theory.py
+Оптика — tools/fiz/optika.tex: текст вкладки «Оптика» тренажёра (в конспекте оптики нет).
+
+Поправить текст — в konspekt.tex или optika.tex, потом из корня репозитория:  python3 tools/fiz/build_theory.py
 """
 import base64
 import html as H
@@ -20,6 +26,7 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DIR = ROOT / 'tools' / 'fiz'
 SRC = DIR / 'konspekt.tex'
+OPT = DIR / 'optika.tex'
 OUT = ROOT / 'trainers' / 'fiz-teoriya.html'
 SHELL = (DIR / 'theory_shell.html').read_text(encoding='utf-8')
 FONT_SRC = pathlib.Path('/usr/share/fonts/truetype/dejavu/DejaVuMathTeXGyre.ttf')
@@ -28,16 +35,121 @@ FONT_WOFF = DIR / 'math.woff'
 MUST = '<span class="mk" title="Выучить наизусть">■</span>'
 DER = '<span class="mk" title="Формулы нет в кодификаторе: во 2 части вывести">◇</span>'
 
-# Как показывать каждую таблицу (по порядку в конспекте). Второе — кусок текста, по которому таблица узнаётся.
+# Как показывать каждую таблицу. Ключ — кусок текста из первых двух строк, по которому таблица узнаётся.
 #   keep      — обычная таблица (узкие, на телефоне помещаются)
 #   stack     — на телефоне строка становится карточкой: заголовок строки, под ним столбцы с подписями
 #   cap       — «что меняется у конденсатора»: две таблицы — «отключён» и «подключён»
 #   transpose — строки и столбцы меняются местами (широкие таблицы из 2–4 строк)
-TABLES = [
-    ('keep', 'Величина'), ('keep', 'Приставки'), ('keep', 'Константы'),
-    ('stack', 'Источник'), ('stack', 'Проводник'), ('cap', 'Отключён'),
-    ('stack', 'Последовательно'), ('stack', 'Амперметр'), ('stack', 'Электрическое поле'),
-    ('stack', 'Правило'), ('stack', 'Конденсатор'), ('transpose', 'Момент'), ('transpose', 'Маятник'),
+# Таблица «Элементы цепи» (амперметр, вольтметр, …) разбирается по строкам: строки идут в разные задания.
+TABLES = {
+    'Величина': 'keep', 'Приставки': 'keep', 'Константы': 'keep', 'Где предмет': 'keep',
+    'Источник': 'stack', 'Проводник': 'stack', 'Последовательно': 'stack', 'Электрическое поле': 'stack',
+    'Правило': 'stack', 'Конденсатор': 'stack', 'Отключён': 'cap', 'Момент': 'transpose', 'Маятник': 'transpose',
+}
+
+N13 = ('\\textbf{Что проверяет №13} — одна из тем: колебательный контур (как меняются период и частота, период по графику, '
+       'период изменения энергии, длина волны); плоское зеркало; собирающая линза (построение, $F$ и $D$). '
+       'В сборнике Демидовой 2027 (30 вариантов) оптика — больше половины №13: зеркало в 9 вариантах (углы, повёрнутое '
+       'зеркало, фигура на шахматной доске перед зеркалом), линза — в 8 (изображение точки по клеткам). '
+       'Оптики в PDF-конспекте нет: зеркало и линза здесь — из вкладки «Оптика» тренажёра.')
+
+# Что куда. Подраздел: (номер для оглавления или None, заголовок или None, [куски]).
+# Кусок — отрывок его исходного текста (должен найтись ровно один раз), 'fig:NN' — рисунок, 'note:…' — строка-ссылка.
+PLAN = [
+    {'id': 'obshee', 'chip': 'Общее', 'subs': [
+        (None, None, ['— выучить наизусть']),
+        (None, 'Как устроена электродинамика (вся система на одной схеме)', ['fig:01', '\\textbf{Идея:}']),
+        (None, 'Величины, единицы, приставки, константы', ['\\textbf{Величина}', 'Приставки}', 'Константы}']),
+    ]},
+    {'id': 'n11', 'chip': '11', 'kicker': 'Задание 11', 'title': 'Кулон, ток, цепи, мощность',
+     'check': '\\textbf{Что проверяет №11} (ФИПИ; в 2027 без изменений): закон Кулона — сравнение сил; сила тока и заряд по графикам '
+              '$q(t)$ и $I(t)$; закон Ома для участка цепи, сопротивление по ВАХ; работа и мощность тока, закон Джоуля–Ленца. '
+              'В цепях бывают амперметр и вольтметр, иногда показания надо снять по фото прибора.',
+     'subs': [
+        ('11.1', 'Заряд и закон Кулона', ['& Закон сохранения заряда &', '& Одинаковые шарики соприкоснулись &',
+                                         '& Закон Кулона &', '\\textbf{Два рода зарядов}']),
+        ('11.2', 'Сила тока, закон Ома, сопротивление', ['$I=\\dfrac{\\Delta q}{\\Delta t}$', '& Закон Ома для участка цепи &',
+                                                      '& Сопротивление проводника &', '\\textbf{Графики}: по $q(t)$',
+                                                      '\\textbf{ВАХ}', '\\textbf{Идеальный источник}']),
+        ('11.3', 'Соединения проводников', ['\\textbf{Последовательно}', 'Как упрощать схемы:', 'точки, соединённые проводом',
+                                            '\\textbf{закорачивает}', 'диод в обратном направлении', 'не «съедает» ток',
+                                            '\\textbf{Амперметр}', '\\textbf{Вольтметр}']),
+        ('11.4', 'Работа, мощность, тепло', ['& Работа тока &', '& Закон Джоуля–Ленца &', '$P=\\dfrac{A}{t}',
+                                             '«Количество теплоты в единицу времени»']),
+    ]},
+    {'id': 'n12', 'chip': '12', 'kicker': 'Задание 12', 'title': 'Магнитное поле, индукция, катушка',
+     'check': '\\textbf{Что проверяет №12}: силы Ампера и Лоренца — простые расчёты; магнитный поток и закон Фарадея, '
+              'в том числе по графикам $\\Phi(t)$ и $B(t)$; индуктивность, ЭДС самоиндукции, энергия катушки.',
+     'subs': [
+        ('12.1', 'Силы Ампера и Лоренца', ['& Сила Ампера (на проводник с током) &', '& Сила Лоренца (на движущийся заряд) &']),
+        ('12.2', 'Магнитный поток и закон Фарадея', ['Явление ЭМИ:', '& Магнитный поток & $\\Phi=BS', '& Закон Фарадея &',
+                                                     '& Индукционный ток &', '& Что именно меняется &', '& Вращение рамки &',
+                                                     '\\textbf{По графику $\\Phi(t)$}']),
+        ('12.3', 'Самоиндукция и катушка', ['& Индуктивность & $\\Phi=LI$', '& ЭДС самоиндукции &', '& Энергия магнитного поля катушки &',
+                                            '\\textbf{Самоиндукция} — та же ЭМИ']),
+    ]},
+    {'id': 'n13', 'chip': '13', 'kicker': 'Задание 13', 'title': 'Колебательный контур и оптика', 'check': N13,
+     'subs': [
+        ('13.1', 'Колебательный контур', ['Конденсатор $C$ + катушка $L$', '& Формула Томсона &', '& Связи &',
+                                          '& Длина электромагнитной волны &', 'fig:02', 'fig:03', 'От максимума до нуля',
+                                          'Энергии $W_C$ и $W_L$', 'Аналогия с пружинным маятником', '$v=x\'$']),
+        ('13.2', 'Плоское зеркало', ['Угол падения равен углу отражения', 'Если луч составляет с плоскостью зеркала',
+                                     'Угол между падающим и отражённым', 'Изображение мнимое, прямое, того же размера',
+                                     'Предмет отошёл от зеркала', 'Зеркало повернули на угол',
+                                     'Зеркало сдвинули на $x$']),
+        ('13.3', 'Тонкая линза', ['\\Gamma=\\dfrac Hh', 'расстояние от предмета до линзы', 'Оптическая сила в диоптриях',
+                                  'Три удобных луча', 'Где предмет (собирающая)']),
+    ]},
+    {'id': 'n14', 'chip': '14–15', 'kicker': 'Задания 14–15', 'title': 'Утверждения и «как изменится» — всё остальное',
+     'check': '\\textbf{№14} — выбрать верные утверждения по рисунку, графику или таблице: электризация, конденсатор, проводник '
+              'и частица в магнитном поле, ЭМИ, колебания, оптика. \\textbf{№15} — «как изменятся величины» (цепи, частица '
+              'в магнитном поле, конденсатор, контур, оптика) или соответствие графиков в контуре. Формулы из 11–13 нужны '
+              'и здесь; ниже — только то, чего там нет. Значок § — параграф PDF-конспекта.',
+     'subs': [
+        ('§1', 'Заряды и поле', ['& Заряд дискретен &', '\\textbf{Электризация}', '\\textbf{Электрометр}',
+                                 'Заряды действуют друг на друга \\textbf{через поле}', 'Напряжённость — силовая',
+                                 'Потенциал — энергетическая', '& Напряжение &', '& Работа поля &', '& Однородное поле &',
+                                 '& Принцип суперпозиции &', '\\textbf{Линии напряжённости:}', 'выходят из «$+$»',
+                                 '\\textbf{по касательной}', 'потенциал убывает вдоль линии поля',
+                                 '\\textbf{Поля разных тел:}', '\\textbf{Источник}']),
+        ('§1.3', 'Заряд в однородном поле', ['$F=qE=\\text{const}$', 'Влетает перпендикулярно линиям',
+                                           'Разгон/торможение вдоль линий', 'Равновесие пылинки/капли']),
+        ('§1.4', 'Проводники и диэлектрики', ['\\textbf{Проводник}', 'Незаряженное тело в поле']),
+        ('§2', 'Конденсатор', ['Две проводящие пластины', '& Электроёмкость & $C=', '& Плоский конденсатор &',
+                               'Поле внутри & $E=\\dfrac{U}{d}$', '& Энергия &', '$C=C_1+C_2$', '\\dfrac1C=\\dfrac1{C_1}',
+                               'ГЛАВНОЕ ПРАВИЛО', '\\textbf{Что меняется}', '\\textbf{Отключён} ($q$ = const)', 'Заземлённая пластина',
+                               '\\textbf{Перетекание заряда}', 'Электрометр, подключённый к конденсатору', '«Во сколько раз»']),
+        ('§3', 'Полная цепь и «как изменится»', ['note:Соединения проводников, упрощение схем, амперметр и вольтметр — в №11.',
+                                                 '\\textbf{Ток есть}', '& ЭДС &', '& Закон Ома для полной цепи &',
+                                                 '& Напряжение на клеммах', '& Короткое замыкание', '& Мощности &',
+                                                 '& Максимум мощности', 'График $U(I)', 'Внешнее $R$ растёт',
+                                                 'Обозначение ЭДС', '\\textbf{Реостат}', '\\textbf{Диод}',
+                                                 '\\textbf{Конденсатор} & пока', '\\textbf{Катушка} (идеальная)',
+                                                 'Алгоритм «как изменится»']),
+        ('§4', 'Магнитное поле', ['note:Модули сил Ампера и Лоренца — в №12.', 'Создаётся & любыми зарядами',
+                                  '\\textbf{всегда два полюса}', 'Магнитная стрелка', 'Однородное поле: между полюсами',
+                                  'Поля складываются векторно', 'Правила рук}', '\\textbf{Правило}',
+                                  '& Движение по окружности', '& Радиус &', '& Период и частота обращения &',
+                                  '& Ускорение &', '& Скрещенные', '\\textbf{работы не совершает}', 'Траектория:',
+                                  'Частицы: протон', 'Проводник на нитях']),
+        ('§5', 'Электромагнитная индукция: правило Ленца', ['note:Магнитный поток и закон Фарадея — в №12.',
+                                                            '& Проводник движется в поле &', 'Правило Ленца:}',
+                                                            'Следствия Ленца', 'магнит \\textbf{вдвигают}',
+                                                            'кольцо из диэлектрика', 'перемычку на рельсах',
+                                                            'две катушки одна в другой']),
+        ('§6', 'Катушка', ['Катушка — «инертность тока»', '\\textbf{замкнули}', '\\textbf{разомкнули}',
+                           'лампа параллельно катушке', 'Конденсатор и катушка — двойники', 'Запасает энергию &']),
+        ('§7', 'Колебательный контур', ['note:Формула Томсона, период по графику, период энергии $T/2$ — в №13.',
+                                        '& Заряд, напряжение, ток &', '& Амплитуды &', '& Закон сохранения энергии &',
+                                        'Один период по четвертям', '\\textbf{Момент}', '$q$ и $u$ меняются вместе',
+                                        'fig:04', 'fig:05', '\\textbf{Модуль} ($|q|$', 'График «заряда конденсатора»']),
+        ('Опт.', 'Преломление', ['note:В 30 вариантах сборника Демидовой 2027 оптики в 14–15 не было. По ФИПИ она здесь возможна (преломление — в №15), поэтому теория оставлена.',
+                                        'n_1\\sin\\alpha=n_2\\sin\\beta', 'Углы падения $\\alpha$ и преломления',
+                                        'частота не меняется', 'Показатель преломления — свойство вещества',
+                                        'плоскопараллельной пластинки', 'Полное внутреннее отражение']),
+        ('Опт.', 'Как меняется изображение в линзе', ['Предмет дальше фокуса', 'Предмет между фокусом и линзой',
+                                                              'Линзу заменили на более сильную']),
+    ]},
 ]
 
 
@@ -155,13 +267,15 @@ def parse_blocks(s, figs):
                 assert all(len(r) == 4 for r in rows), rows
                 out.append({'t': 'ft', 'rows': rows})
             elif env == 'key':
-                out.append({'t': 'key', 'blocks': parse_blocks(key_breaks(inner), figs)})
+                out.append({'t': 'key', 'raw': inner, 'blocks': parse_blocks(key_breaks(inner), figs)})
             elif env in ('itemize', 'enumerate'):
                 items = split_top(inner, '\\item')
                 assert not items[0].strip()
                 out.append({'t': 'ul' if env == 'itemize' else 'ol', 'items': [x.strip() for x in items[1:]]})
             elif env == 'tabularx':
                 out.append(parse_table(inner))
+            elif env == 'fl':
+                out.append({'t': 'fl', 'tex': inner.strip()})
             elif env == 'center':
                 assert '\\begin{tikzpicture}' in inner
                 out.append({'t': 'fig', 'n': figs.pop(0)})
@@ -257,7 +371,7 @@ def inline(t):
     t = cmds(t)
     for k, v in keep.items():
         t = t.replace(k, v)
-    return re.sub(r'\s+', ' ', t).strip()
+    return re.sub(r'[ \t\r\n]+', ' ', t).strip()     # \quad, \qquad, ~ — не схлопывать
 
 
 def cmds(t):
@@ -408,11 +522,12 @@ def render_transpose(rows, nhead):
     return render_keep(t, 1, ' tr')
 
 
-def render_table(b, idx):
-    mode, sig = TABLES[idx]
+def render_table(b):
     rows = [cells_html(r) for r in b['rows']]
     first = plain(' '.join(c['h'] for c in rows[0] + (rows[1] if len(rows) > 1 else [])))
-    assert sig in first, (idx, sig, first)
+    modes = [m for sig, m in TABLES.items() if sig in first]
+    assert len(modes) == 1, (first, modes)
+    mode = modes[0]
     if mode == 'keep':
         return render_keep(rows, b['nhead'])
     if mode == 'stack':
@@ -436,34 +551,91 @@ def svg(name, label):
 
 
 FIGS = {
-    1: ('<figure class="fig scheme">{}</figure>', [('01', 'Схема раздела: заряды → поле → ток → магнитное поле → ЭМИ → самоиндукция; конденсатор и катушка → LC-контур')]),
-    2: ('<figure class="fig plots">{}</figure>', [('02', 'График q(t)'), ('03', 'График i(t)'),
-                                                 ('04', 'График энергии конденсатора W_C(t)'), ('05', 'График модуля напряжения |u|(t)')]),
+    '01': 'Схема раздела: заряды → поле → ток → магнитное поле → ЭМИ → самоиндукция; конденсатор и катушка → LC-контур',
+    '02': 'График q(t)', '03': 'График i(t)', '04': 'График энергии конденсатора W_C(t)',
+    '05': 'График модуля напряжения |u|(t)',
 }
 
 
-def render(blocks, sec, tbl_idx):
+def p_html(tex):
+    h = inline(tex)
+    lead = tex.startswith('\\textbf{') and plain(h).endswith(':')
+    return f'<p class="u{" lead" if lead else ""}">{h}</p>'
+
+
+def render(blocks):
+    """Содержимое рамки."""
     out = []
-    for k, b in enumerate(blocks):
+    for b in blocks:
         t = b['t']
         if t == 'p':
-            h = inline(b['tex'])
-            lead = b['tex'].startswith('\\textbf{') and plain(h).endswith(':')
-            out.append(f'<p class="u{" lead" if lead else ""}">{h}</p>')
+            out.append(p_html(b['tex']))
         elif t in ('ul', 'ol'):
             out.append(f'<{t}>' + ''.join(f'<li class="u">{inline(x)}</li>' for x in b['items']) + f'</{t}>')
+        else:
+            raise ValueError('неожиданный блок в рамке: ' + t)
+    return ''.join(out)
+
+
+def flatten(blocks):
+    """Блоки разбора → куски, которые раскладываются по заданиям."""
+    els = []
+    for b in blocks:
+        t = b['t']
+        if t in ('section', 'subsection'):
+            continue
+        if t == 'p':
+            els.append({'k': 'p', 'tex': b['tex']})
+        elif t in ('ul', 'ol'):
+            els += [{'k': 'li', 'list': t, 'tex': x} for x in b['items']]
         elif t == 'ft':
-            out.append(render_ft(b))
+            els += [{'k': 'fr', 'row': r, 'tex': ' & '.join(c.strip() for c in r)} for r in b['rows']]
         elif t == 'key':
-            out.append('<section class="box">' + render(b['blocks'], sec, tbl_idx) + '</section>')
+            els.append({'k': 'key', 'b': b, 'tex': b['raw']})
         elif t == 'table':
-            out.append(render_table(b, tbl_idx[0]))
-            tbl_idx[0] += 1
+            if '\\textbf{Амперметр}' in b['rows'][0][0]['tex']:      # «Элементы цепи»: строки независимы
+                els += [{'k': 'trow', 'row': r, 'tex': ' & '.join(c['tex'] for c in r)} for r in b['rows']]
+            else:
+                els.append({'k': 'table', 'b': b, 'tex': ' & '.join(c['tex'] for r in b['rows'] for c in r)})
         elif t == 'fig':
-            wrap, items = FIGS[b['n']]
-            out.append(wrap.format(''.join(svg(n, lab) for n, lab in items)))
+            els += [{'k': 'fig', 'n': n, 'tex': 'fig:' + n} for n in b['n']]
+        elif t == 'fl':
+            els.append({'k': 'fl', 'tex': b['tex']})
         else:
             raise ValueError('неожиданный блок ' + t)
+    return els
+
+
+def render_els(els):
+    """Куски одного подраздела → HTML; соседние строки формул, пункты, строки таблицы и графики склеиваются."""
+    out, i = [], 0
+    while i < len(els):
+        e, k, j = els[i], els[i]['k'], i + 1
+        if k in ('fr', 'li', 'trow', 'fig'):
+            while j < len(els) and els[j]['k'] == k and (k != 'li' or els[j]['list'] == e['list']) \
+                    and (k != 'fig' or '01' not in (e['n'], els[j]['n'])):
+                j += 1
+        grp = els[i:j]
+        if k == 'p':
+            out.append(p_html(e['tex']))
+        elif k == 'note':
+            out.append(f'<p class="u note">{inline(e["tex"])}</p>')
+        elif k == 'fl':
+            out.append(f'<p class="u fl">{inline(e["tex"])}</p>')
+        elif k == 'li':
+            out.append(f'<{e["list"]}>' + ''.join(f'<li class="u">{inline(x["tex"])}</li>' for x in grp) + f'</{e["list"]}>')
+        elif k == 'fr':
+            out.append(render_ft({'rows': [x['row'] for x in grp]}))
+        elif k == 'key':
+            out.append('<section class="box">' + render(e['b']['blocks']) + '</section>')
+        elif k == 'table':
+            out.append(render_table(e['b']))
+        elif k == 'trow':
+            out.append(render_stack([cells_html(x['row']) for x in grp], 0))
+        elif k == 'fig':
+            cls = 'scheme' if e['n'] == '01' else 'plots'
+            out.append(f'<figure class="fig {cls}">' + ''.join(svg(x['n'], FIGS[x['n']]) for x in grp) + '</figure>')
+        i = j
     return ''.join(out)
 
 
@@ -553,66 +725,60 @@ def build():
     body = tex[tex.index('\\begin{document}') + len('\\begin{document}'):tex.index('\\end{document}')]
     body = clean(body)
     m = re.search(r'\{\\sffamily\\bfseries\\LARGE (.*?)\}\\par.*?\{\\sffamily (.*?)\}\\par', body, re.S)
-    title, sub = inline(m.group(1)), inline(m.group(2))
+    title = inline(m.group(1))
     body = body[m.end():]
-    blocks = parse_blocks(body, [1, 2])
+    els = flatten(parse_blocks(body, [['01'], ['02', '03', '04', '05']]))
+    els += flatten(parse_blocks(clean(OPT.read_text(encoding='utf-8')), []))
+    used = [0] * len(els)
 
-    parts = [{'id': 'obzor', 'chip': 'Обзор', 'kicker': '', 'title': '', 'blocks': [], 'toc': []}]
-    nsec = nsub = 0
-    for b in blocks:
-        if b['t'] == 'section':
-            nsec += 1
-            nsub = 0
-            parts.append({'id': f'p{nsec}', 'chip': f'§{nsec}', 'kicker': f'§{nsec}', 'title': inline(b['tex']),
-                          'blocks': [], 'toc': []})
-        else:
-            parts[-1]['blocks'].append(b)
-    assert nsec == 7, nsec
-
-    tbl_idx = [0]
-    html_parts = []
-    for p in parts:
-        chunks, seg = [], []
-        for b in p['blocks']:
-            if b['t'] == 'subsection':
-                chunks.append(render(seg, p, tbl_idx))
-                seg = []
-                if b['num']:
-                    nsub += 0
-                    n = len(p['toc']) + 1
-                    num = f'{p["id"][1:]}.{n}'
-                    sid = 's' + num.replace('.', '-')
-                    txt = inline(b['tex'])
-                    p['toc'].append((sid, num, txt))
-                    chunks.append(f'<h3 class="sec" id="{sid}"><span class="num">{num}</span><span>{txt}</span></h3>')
+    parts = []
+    for p in PLAN:
+        chunks, toc, check = [], [], ''
+        if p.get('check'):
+            check = f'<section class="box check"><p class="u">{inline(p["check"])}</p></section>'
+        for n, (num, head, sels) in enumerate(p['subs']):
+            if head:
+                sid = f'{p["id"]}-{n}'
+                h = inline(head)
+                if num:
+                    toc.append(f'<a href="#{sid}"><span class="num">{num}</span>{h}</a>')
+                    chunks.append(f'<h3 class="sec" id="{sid}"><span class="num">{num}</span><span>{h}</span></h3>')
                 else:
-                    chunks.append(f'<h3 class="sec"><span>{inline(b["tex"])}</span></h3>')
-            else:
-                seg.append(b)
-        chunks.append(render(seg, p, tbl_idx))
-        toc = ''
-        if p['toc']:
-            toc = '<nav class="toc">' + ''.join(
-                f'<a href="#{sid}"><span class="num">{num}</span>{txt}</a>' for sid, num, txt in p['toc']) + '</nav>'
-        if p['id'] == 'obzor':
-            head = (f'<header class="head"><div class="kicker">Физика · задания 11–15</div>'
-                    f'<h1>{title}</h1><div class="meta">{sub}</div></header>')
+                    chunks.append(f'<h3 class="sec" id="{sid}"><span>{h}</span></h3>')
+            got = []
+            for sel in sels:
+                if sel.startswith('note:'):
+                    got.append({'k': 'note', 'tex': sel[5:]})
+                    continue
+                hits = [k for k, e in enumerate(els) if sel in e['tex']]
+                assert len(hits) == 1, ('кусок найден не один раз', sel, len(hits))
+                used[hits[0]] += 1
+                got.append(els[hits[0]])
+            chunks.append(render_els(got))
+        tochtml = ('<nav class="toc">' + ''.join(toc) + '</nav>') if toc else ''
+        if p['id'] == 'obshee':
+            head = ('<header class="head"><div class="kicker">Физика · задания 11–15</div>'
+                    f'<h1>{title}</h1><div class="meta">Теория по заданиям: конспект по 12-часовому вебинару Профиматики '
+                    '(С.\u202fН.\u00a0Балыбин, Артём) с дополнениями; оптика — из вкладки «Оптика» тренажёра</div></header>')
         else:
-            head = f'<header class="th"><div class="kicker">{p["kicker"]}</div><h2>{p["title"]}</h2></header>'
-        html_parts.append(f'<section class="part" id="{p["id"]}" data-s="{p["id"]}">{head}<div class="card">{toc}{"".join(chunks)}</div></section>')
-    assert tbl_idx[0] == len(TABLES), tbl_idx
+            head = f'<header class="th"><div class="kicker">{p["kicker"]}</div><h2>{inline(p["title"])}</h2></header>'
+        parts.append(f'<section class="part" id="{p["id"]}" data-s="{p["id"]}">{head}<div class="card">{check}{tochtml}{"".join(chunks)}</div></section>')
 
-    page_body = '\n'.join(html_parts)
+    lost = [e['tex'][:70] for e, u in zip(els, used) if u == 0]
+    twice = [e['tex'][:70] for e, u in zip(els, used) if u > 1]
+    assert not lost and not twice, ('потеряно', lost, 'дважды', twice)
+
+    page_body = '\n'.join(parts)
     mathml = to_mathml(MATHS)
     for k, m in enumerate(mathml):
         page_body = page_body.replace(f'\x00{k}\x00', m)
     assert '\x00' not in page_body and '\x01' not in page_body
-    chips = ''.join(f'<a class="chip" href="#{p["id"]}" data-s="{p["id"]}">{p["chip"]}</a>' for p in parts)
+    chips = ''.join(f'<a class="chip" href="#{p["id"]}" data-s="{p["id"]}">{p["chip"]}</a>' for p in PLAN)
     page = (SHELL.replace('__FONT__', math_font(mathml))
             .replace('__CHIPS__', chips).replace('__BODY__', page_body))
     OUT.write_text(page, encoding='utf-8')
     print('написано', OUT.relative_to(ROOT), f'{len(page.encode()) // 1024} КБ', f'формул {len(MATHS)}',
-          f'таблиц {tbl_idx[0]}', f'частей {len(parts)}')
+          f'кусков {len(els)}', f'частей {len(parts)}')
 
 
 if __name__ == '__main__':
