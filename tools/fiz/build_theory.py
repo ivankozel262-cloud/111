@@ -273,12 +273,14 @@ def parse_blocks(s, figs):
                 assert not items[0].strip()
                 out.append({'t': 'ul' if env == 'itemize' else 'ol', 'items': [x.strip() for x in items[1:]]})
             elif env == 'tabularx':
-                out.append(parse_table(inner))
+                t = parse_table(inner)
+                t['raw'] = inner                    # для PDF: таблица целиком, как в исходнике
+                out.append(t)
             elif env == 'fl':
                 out.append({'t': 'fl', 'tex': inner.strip()})
             elif env == 'center':
                 assert '\\begin{tikzpicture}' in inner
-                out.append({'t': 'fig', 'n': figs.pop(0)})
+                out.append({'t': 'fig', 'n': figs.pop(0), 'raw': inner})
             elif env == 'minipage':
                 inner = re.sub(r'^\[\w\]\{[^}]*\}', '', inner)
                 out.extend(parse_blocks(inner, figs))
@@ -306,7 +308,7 @@ def parse_table(inner):
     if inner[j] == '[':
         j = inner.index(']', j) + 1
     _, j = group(inner, j)                      # столбцы
-    body = inner[j:]
+    head_raw, body = inner[:j], inner[j:]
     body = re.sub(r'\\(toprule|bottomrule)', '', body)
     body = re.sub(r'\\specialrule\{[^}]*\}\{[^}]*\}\{[^}]*\}', '', body)
     head_end = None
@@ -331,7 +333,7 @@ def parse_table(inner):
     for k, r in enumerate(rows):
         for c in r:
             c['head'] = head_end is not None and k < head_end
-    return {'t': 'table', 'rows': rows, 'nhead': head_end or 0}
+    return {'t': 'table', 'rows': rows, 'nhead': head_end or 0, 'head_raw': head_raw}
 
 
 # ---------- строка текста → HTML ----------
@@ -594,11 +596,12 @@ def flatten(blocks):
             els.append({'k': 'key', 'b': b, 'tex': b['raw']})
         elif t == 'table':
             if '\\textbf{Амперметр}' in b['rows'][0][0]['tex']:      # «Элементы цепи»: строки независимы
-                els += [{'k': 'trow', 'row': r, 'tex': ' & '.join(c['tex'] for c in r)} for r in b['rows']]
+                els += [{'k': 'trow', 'row': r, 'tex': ' & '.join(c['tex'] for c in r), 'head_raw': b['head_raw']}
+                        for r in b['rows']]
             else:
                 els.append({'k': 'table', 'b': b, 'tex': ' & '.join(c['tex'] for r in b['rows'] for c in r)})
         elif t == 'fig':
-            els += [{'k': 'fig', 'n': n, 'tex': 'fig:' + n} for n in b['n']]
+            els += [{'k': 'fig', 'n': n, 'tex': 'fig:' + n, 'raw': b['raw'], 'all': b['n']} for n in b['n']]
         elif t == 'fl':
             els.append({'k': 'fl', 'tex': b['tex']})
         else:
@@ -704,7 +707,7 @@ def math_font(mathml):
         opt.flavor = 'woff'
         opt.name_IDs = ['*']
         opt.notdef_outline = True
-        f = TTFont(str(FONT_SRC))
+        f = TTFont(str(FONT_SRC), recalcTimestamp=False)   # без отметки времени: шрифт не меняется от сборки к сборке
         sub = subset.Subsetter(opt)
         sub.populate(unicodes=[ord(c) for c in chars])
         sub.subset(f)
@@ -720,31 +723,21 @@ def math_font(mathml):
 
 # ---------- сборка ----------
 
-def build():
+def layout():
+    """Разбор исходников и раскладка по PLAN: (заголовок в TeX, [(часть, [(номер, заголовок, [куски])])]).
+    Падает, если кусок найден не один раз, потерян или повторён. Общая для страницы и для PDF (build_pdf.py)."""
     tex = SRC.read_text(encoding='utf-8')
     body = tex[tex.index('\\begin{document}') + len('\\begin{document}'):tex.index('\\end{document}')]
     body = clean(body)
     m = re.search(r'\{\\sffamily\\bfseries\\LARGE (.*?)\}\\par.*?\{\\sffamily (.*?)\}\\par', body, re.S)
-    title = inline(m.group(1))
     body = body[m.end():]
     els = flatten(parse_blocks(body, [['01'], ['02', '03', '04', '05']]))
     els += flatten(parse_blocks(clean(OPT.read_text(encoding='utf-8')), []))
     used = [0] * len(els)
-
     parts = []
     for p in PLAN:
-        chunks, toc, check = [], [], ''
-        if p.get('check'):
-            check = f'<section class="box check"><p class="u">{inline(p["check"])}</p></section>'
-        for n, (num, head, sels) in enumerate(p['subs']):
-            if head:
-                sid = f'{p["id"]}-{n}'
-                h = inline(head)
-                if num:
-                    toc.append(f'<a href="#{sid}"><span class="num">{num}</span>{h}</a>')
-                    chunks.append(f'<h3 class="sec" id="{sid}"><span class="num">{num}</span><span>{h}</span></h3>')
-                else:
-                    chunks.append(f'<h3 class="sec" id="{sid}"><span>{h}</span></h3>')
+        subs = []
+        for num, head, sels in p['subs']:
             got = []
             for sel in sels:
                 if sel.startswith('note:'):
@@ -754,6 +747,31 @@ def build():
                 assert len(hits) == 1, ('кусок найден не один раз', sel, len(hits))
                 used[hits[0]] += 1
                 got.append(els[hits[0]])
+            subs.append((num, head, got))
+        parts.append((p, subs))
+    lost = [e['tex'][:70] for e, u in zip(els, used) if u == 0]
+    twice = [e['tex'][:70] for e, u in zip(els, used) if u > 1]
+    assert not lost and not twice, ('потеряно', lost, 'дважды', twice)
+    return m.group(1), parts, len(els)
+
+
+def build():
+    title_tex, layout_parts, nels = layout()
+    title = inline(title_tex)
+    parts = []
+    for p, subs in layout_parts:
+        chunks, toc, check = [], [], ''
+        if p.get('check'):
+            check = f'<section class="box check"><p class="u">{inline(p["check"])}</p></section>'
+        for n, (num, head, got) in enumerate(subs):
+            if head:
+                sid = f'{p["id"]}-{n}'
+                h = inline(head)
+                if num:
+                    toc.append(f'<a href="#{sid}"><span class="num">{num}</span>{h}</a>')
+                    chunks.append(f'<h3 class="sec" id="{sid}"><span class="num">{num}</span><span>{h}</span></h3>')
+                else:
+                    chunks.append(f'<h3 class="sec" id="{sid}"><span>{h}</span></h3>')
             chunks.append(render_els(got))
         tochtml = ('<nav class="toc">' + ''.join(toc) + '</nav>') if toc else ''
         if p['id'] == 'obshee':
@@ -763,10 +781,6 @@ def build():
         else:
             head = f'<header class="th"><div class="kicker">{p["kicker"]}</div><h2>{inline(p["title"])}</h2></header>'
         parts.append(f'<section class="part" id="{p["id"]}" data-s="{p["id"]}">{head}<div class="card">{check}{tochtml}{"".join(chunks)}</div></section>')
-
-    lost = [e['tex'][:70] for e, u in zip(els, used) if u == 0]
-    twice = [e['tex'][:70] for e, u in zip(els, used) if u > 1]
-    assert not lost and not twice, ('потеряно', lost, 'дважды', twice)
 
     page_body = '\n'.join(parts)
     mathml = to_mathml(MATHS)
@@ -778,7 +792,7 @@ def build():
             .replace('__CHIPS__', chips).replace('__BODY__', page_body))
     OUT.write_text(page, encoding='utf-8')
     print('написано', OUT.relative_to(ROOT), f'{len(page.encode()) // 1024} КБ', f'формул {len(MATHS)}',
-          f'кусков {len(els)}', f'частей {len(parts)}')
+          f'кусков {nels}', f'частей {len(parts)}')
 
 
 if __name__ == '__main__':
