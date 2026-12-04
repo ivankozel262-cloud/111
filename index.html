@@ -1067,7 +1067,8 @@
         if (w.state === 'activated' || w.state === 'redundant') checkOffline();
       });
     };
-    navigator.serviceWorker.register('sw.js').then(function (reg) {
+    // updateViaCache: 'none' — при проверке обновления data.js (его подключает sw.js) берётся с сайта, а не из 10-минутного кэша браузера
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
       reg.addEventListener('updatefound', function () { watchWorker(reg.installing); });
       return navigator.serviceWorker.ready.then(function () {
         if (reg.installing || reg.waiting) watchWorker(reg.installing || reg.waiting);
@@ -1083,6 +1084,8 @@
   // вернулся в приложение на следующий день — обновить «Сегодня», трекер и отсчёт
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) return;
+    // iPhone часто не перезагружает приложение, а просто возвращает его из фона — проверяем обновление и тут
+    try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }).catch(function () {}); } catch (e) {}
     var a = document.activeElement;
     if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) return;
     if (!$('home').hidden) render();
