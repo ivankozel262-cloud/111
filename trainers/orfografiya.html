@@ -218,6 +218,37 @@ body.sentmode .mlist .w{font-size:1.02rem;line-height:1.45}
   color:var(--on-bad);font:700 .62rem/1.35 var(--f-ui);font-style:normal;text-align:center}
 .hd{padding-block:0 10px}
 
+/* ---------- вариант: задания подряд, проверка только в конце ---------- */
+.vhist{margin:0 0 12px;color:var(--muted);font-size:.88rem}
+.vhist b{color:var(--ink);font-variant-numeric:tabular-nums}
+.vbar{display:flex;justify-content:space-between;gap:12px;font-size:.88rem;color:var(--muted);margin:0 0 10px}
+.vbar span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.vsent .wl{grid-template-columns:1fr}
+.vsent .wt{font-size:1.14rem;line-height:1.45}
+.vwarn{margin-top:12px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);display:grid;gap:10px}
+.vwarn p{margin:0}
+.vend{margin-top:22px}
+.vsum{display:grid;gap:6px}
+.vsum button{display:grid;justify-items:center;gap:3px;min-width:0;padding:8px 2px 7px;border:2px solid var(--line);
+  border-radius:8px;background:var(--surface);cursor:pointer}
+.vsum b{font:700 1.25rem/1 var(--f-ui);font-variant-numeric:tabular-nums}
+.vsum span{font-size:.66rem;color:var(--muted);white-space:nowrap}
+.vsum .p1{border-color:var(--ok)} .vsum .p1 span{color:var(--ok)}
+.vsum .p0{border-color:var(--bad)} .vsum .p0 span{color:var(--bad)}
+.vsec{margin-top:12px}
+.vsec > summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600}
+.vsec > summary::-webkit-details-marker{display:none}
+.vsec > summary .vt{flex:1;min-width:0}
+.vsec > summary .vs{white-space:nowrap;font-variant-numeric:tabular-nums}
+.vsec > summary::after{content:'▾';color:var(--muted)}
+.vsec:not([open]) > summary::after{content:'▸'}
+.vsec.p1 > summary{border-color:var(--ok)} .vsec.p1 > summary .vs{color:var(--ok)}
+.vsec.p0 > summary{border-color:var(--bad)} .vsec.p0 > summary .vs{color:var(--bad)}
+.vsec[open] > summary{margin-bottom:12px}
+.vsec .answer{margin-top:12px}
+.vsec .mc{margin:10px 0 0}
+
 </style>
 </head>
 <body>
@@ -263,6 +294,24 @@ body.sentmode .mlist .w{font-size:1.02rem;line-height:1.45}
       <div id="statsBody"></div>
       <p class="sync" id="sync"></p>
       <div id="resetBox"><button class="btn small danger" id="reset">Сбросить прогресс</button></div>
+    </section>
+
+    <section id="p-var" hidden>
+      <p class="vhist" id="vHist" hidden></p>
+      <div id="vSolve">
+        <nav class="tasks" id="vTasks" aria-label="Задания варианта"></nav>
+        <div class="vbar"><span id="vPos"></span><span id="vFill"></span></div>
+        <div id="vBody">
+          <p class="kim" id="vTask"></p>
+          <ol class="rows" id="vRows"></ol>
+          <div class="answer"><span>Ответ:</span><div id="vCells"></div></div>
+        </div>
+        <p class="hint" id="vHint"></p>
+        <div class="actions"><button class="btn" id="vPrev">← Назад</button><button class="btn primary" id="vNext">Дальше →</button></div>
+        <div class="vwarn" id="vWarn" hidden></div>
+        <div class="vend"><button class="btn small" id="vRestart">Начать другой вариант</button></div>
+      </div>
+      <div id="vRes" hidden></div>
     </section>
   </main>
 </div>
@@ -592,9 +641,9 @@ function newEge(){
   updateEge();
 }
 function userRows(){ return E.picks.map((p, i) => rowHit(p) ? i + 1 : null).filter(Boolean); }
-function answerHTML(rowsIdx, picksOf){
+function answerHTML(rowsIdx, picksOf, rows = E.rows){
   if (G.answer === 'words') {
-    const w = rowsIdx.map(n => E.rows[n - 1].words.map((it, wi) => lab(it, picksOf(n - 1, wi))).join(', ')).join(' | ');
+    const w = rowsIdx.map(n => rows[n - 1].words.map((it, wi) => lab(it, picksOf(n - 1, wi))).join(', ')).join(' | ');
     return `<div class="cells words"><span>${esc(w || ' ')}</span></div>`;
   }
   const n = Math.max(5, G.rows), d = rowsIdx.slice(0, n); while (d.length < n) d.push('');
@@ -695,13 +744,18 @@ $('tasks').addEventListener('click', e => {
   const b = e.target.closest('.tk');
   if (b && b.dataset.k !== TASK.key) { loadTask(b.dataset.k); window.scrollTo({ top: 0 }); }
 });
-function loadTask(key){
+/* Переключает банк слов и прогресс на задание key, ничего не рисуя и не трогая память выбора задания. */
+function useTask(key){
   const x = ALL.find(a => a.task.key === key) || ALL[0];
-  DATA = x.data; TASK = x.task; RULES = DATA.rules; RULE = Object.fromEntries(RULES.map(r => [r.id, r]));
-  ITEMS = DATA.items; BYID = Object.fromEntries(ITEMS.map(i => [i.id, i])); G = TASK.ege;
+  DATA = x.data; TASK = x.task; RULES = DATA.rules;
+  RULE = x.rule || (x.rule = Object.fromEntries(RULES.map(r => [r.id, r])));
+  ITEMS = DATA.items; BYID = x.byid || (x.byid = Object.fromEntries(ITEMS.map(i => [i.id, i]))); G = TASK.ege;
   LS_KEY = 'ege-offline-' + TASK.key;
-  FILTERS = makeFilters();
   S = loadState();
+}
+function loadTask(key){
+  useTask(key);
+  FILTERS = makeFilters();
   E.rows = null; E.picks = null; E.checked = false;
   document.body.classList.toggle('sentmode', !!TASK.sentence);
   document.title = 'Орфография ЕГЭ — задание ' + TASK.num;
@@ -714,11 +768,246 @@ function loadTask(key){
   if (current === 'ege') newEge(); else if (current === 'stats') renderStats();
 }
 
+
+/* ================= вариант: задания подряд, проверка только в конце =================
+   Открывается отдельной строкой меню «Вариант 9–15» (в памяти ege-offline-mode = variant).
+   Каждое задание собирается тем же генератором, что «Как на ЕГЭ» (genEge + injectErrs).
+   Пока вариант не проверен, ничего не подсвечивается. После проверки ответы идут в статистику
+   своих заданий так же, как из «Как на ЕГЭ». Незаконченный вариант хранится в ege-offline-variant. */
+// Номера варианта по порядку. Новый номер (например, 't16') дописывается сюда, когда его банк появится в ALL.
+const VARIANT = ['t9', 't10', 't11', 't12', 't13', 't14', 't15'];
+const V_KEY = 'ege-offline-variant';
+let V = null;
+const vKeys = () => VARIANT.filter(k => ALL.some(a => a.task.key === k));
+const vNum = k => (ALL.find(a => a.task.key === k) || ALL[0]).task.num;
+const vToday = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'); };
+
+function vLoad(){
+  let o = null; try { o = JSON.parse(localStorage.getItem(V_KEY) || 'null'); } catch (e) {}
+  const v = { v: 1, cur: null, hist: [], recent: {} };
+  if (o && typeof o === 'object') {
+    if (Array.isArray(o.hist)) v.hist = o.hist.filter(h => h && typeof h.score === 'number' && typeof h.max === 'number').slice(-30);
+    if (o.recent && typeof o.recent === 'object') v.recent = o.recent;
+    if (o.cur && typeof o.cur === 'object' && Array.isArray(o.cur.tasks) && o.cur.parts && typeof o.cur.parts === 'object') v.cur = o.cur;
+  }
+  return v;
+}
+function vSave(){ try { localStorage.setItem(V_KEY, JSON.stringify(V)); } catch (e) {} }
+
+function vGenPart(key){
+  useTask(key);
+  E.recent = Array.isArray(V.recent[key]) ? V.recent[key].slice(-2) : [];
+  const rows = injectErrs(genEge());
+  V.recent[key] = [...E.recent, rows.flatMap(r => r.words.map(w => w.id))].slice(-2);
+  return { rows: rows.map(r => r.words.map(w => w.id)), picks: rows.map(r => r.words.map(() => null)) };
+}
+function vNew(){
+  const tasks = vKeys(), parts = {};
+  for (const k of tasks) parts[k] = vGenPart(k);
+  V.cur = { tasks, i: 0, parts, checked: false, res: null, score: 0 };
+  vSave();
+}
+// Сохранённый вариант сверяется с банками: если слова уже нет (банк поправили), задание собирается заново.
+function vRepair(){
+  const c = V.cur;
+  c.tasks = c.tasks.filter(k => ALL.some(a => a.task.key === k));
+  if (!c.tasks.length) { V.cur = null; return; }
+  let changed = false;
+  for (const k of c.tasks) {
+    useTask(k);
+    const p = c.parts[k];
+    const ok = p && Array.isArray(p.rows) && Array.isArray(p.picks) && p.rows.length > 0 && p.rows.length === p.picks.length &&
+      p.rows.every((ids, ri) => Array.isArray(ids) && ids.length > 0 && ids.every(id => BYID[id]) &&
+        Array.isArray(p.picks[ri]) && p.picks[ri].length === ids.length &&
+        p.picks[ri].every((l, wi) => l === null || BYID[ids[wi]].o.includes(l)));
+    if (!ok) {
+      if (c.checked) { V.cur = null; return; }
+      c.parts[k] = vGenPart(k); changed = true;
+    }
+  }
+  if (c.checked && (!c.res || c.tasks.some(k => !c.res[k]))) { V.cur = null; return; }
+  c.i = Math.min(Math.max(0, Math.floor(+c.i) || 0), c.tasks.length - 1);
+  if (changed) vSave();
+}
+// Ряды задания key в виде, как у E.rows; заодно переключает банк на это задание.
+function vRows(key){
+  useTask(key);
+  return V.cur.parts[key].rows.map(ids => { const words = ids.map(id => BYID[id]); return { words, hit: rowHit(words.map(w => w.a)) }; });
+}
+const vUserRows = picks => picks.map((p, i) => rowHit(p) ? i + 1 : null).filter(Boolean);
+function vFilled(key){ const p = V.cur.parts[key].picks.flat(); return [p.filter(x => x !== null).length, p.length]; }
+
+function vHistRender(){
+  const h = V.hist.slice(-6);
+  $('vHist').hidden = !h.length;
+  $('vHist').innerHTML = h.length ? 'Последние варианты: ' + h.map(x => `<b>${x.score}/${x.max}</b> (${esc(x.d)})`).join(' · ') : '';
+}
+function vStrip(){
+  const c = V.cur, n = c.tasks.length;
+  $('vTasks').style.gridTemplateColumns = `repeat(${Math.min(n, 7)},minmax(0,1fr))`;
+  $('vTasks').innerHTML = c.tasks.map((k, i) => {
+    const [f, all] = vFilled(k);
+    return `<button class="tk" data-i="${i}" aria-pressed="${i === c.i}" aria-label="Задание ${vNum(k)}: заполнено ${f} из ${all}">` +
+      `<b>${vNum(k)}</b><span>${f}/${all}</span></button>`;
+  }).join('');
+  let f = 0, all = 0; for (const k of c.tasks) { const x = vFilled(k); f += x[0]; all += x[1]; }
+  $('vFill').textContent = `заполнено ${f} из ${all}`;
+}
+function vRender(){
+  const c = V.cur;
+  vHistRender();
+  $('vWarn').hidden = true; $('vWarn').innerHTML = '';
+  if (c.checked) return vResults();
+  $('vSolve').hidden = false; $('vRes').hidden = true; $('vRes').innerHTML = '';
+  const key = c.tasks[c.i], rows = vRows(key), picks = c.parts[key].picks, n = c.tasks.length;
+  vStrip();
+  $('vPos').textContent = `Задание ${c.i + 1} из ${n}`;
+  $('vBody').classList.toggle('vsent', !!TASK.sentence);
+  $('vTask').innerHTML = `<b>${TASK.num}.</b> ${esc(G.text)}`;
+  $('vRows').innerHTML = rows.map((row, ri) =>
+    `<li class="row"><span class="rn">${ri + 1})</span><div class="rws">` +
+    row.words.map((it, wi) => {
+      const l = picks[ri][wi];
+      return `<div class="wl"><span class="wt" id="vw${ri}_${wi}">${wordHTML(it, l, l !== null ? 'on' : '')}${ctxHTML(it)}</span>` +
+        pkHTML(it, ri, wi).replace(/data-l="([^"]*)" aria-pressed="false"/g, (m, x) => l !== null && x === esc(l) ? `data-l="${x}" aria-pressed="true"` : m) +
+        `</div>`;
+    }).join('') + `</div></li>`).join('');
+  $('vPrev').disabled = c.i === 0;
+  $('vNext').textContent = c.i === n - 1 ? 'Проверить вариант' : 'Дальше →';
+  vAnswer();
+}
+function vAnswer(){
+  const key = V.cur.tasks[V.cur.i], rows = vRows(key), picks = V.cur.parts[key].picks;
+  $('vCells').innerHTML = answerHTML(vUserRows(picks), (r, w) => picks[r][w], rows);
+  const [f, all] = vFilled(key);
+  $('vHint').textContent = f < all ? `Заполни все пропуски: ${f} из ${all}. ${G.hint}` : 'Задание заполнено.';
+}
+$('vRows').addEventListener('click', e => {
+  const b = e.target.closest('.pk button'); if (!b || !V || !V.cur || V.cur.checked) return;
+  const key = V.cur.tasks[V.cur.i], p = V.cur.parts[key];
+  const ri = +b.dataset.r, wi = +b.dataset.w;
+  useTask(key);
+  const it = BYID[p.rows[ri][wi]];
+  p.picks[ri][wi] = b.dataset.l; vSave();
+  for (const x of b.parentNode.children) x.setAttribute('aria-pressed', String(x === b));
+  $('vw' + ri + '_' + wi).innerHTML = wordHTML(it, b.dataset.l, 'on') + ctxHTML(it);
+  vStrip(); vAnswer(); $('vWarn').hidden = true;
+});
+function vGo(i){ V.cur.i = i; vSave(); vRender(); window.scrollTo({ top: 0 }); }
+$('vTasks').addEventListener('click', e => { const b = e.target.closest('.tk'); if (b && V.cur && !V.cur.checked) vGo(+b.dataset.i); });
+$('vPrev').addEventListener('click', () => { if (V.cur.i > 0) vGo(V.cur.i - 1); });
+$('vNext').addEventListener('click', () => { if (V.cur.i < V.cur.tasks.length - 1) vGo(V.cur.i + 1); else vTryCheck(false); });
+function vTryCheck(force){
+  const left = V.cur.tasks.map(k => [k, vFilled(k)]).filter(([, x]) => x[0] < x[1]);
+  if (left.length && !force) {
+    $('vWarn').innerHTML = `<p>Не заполнено: ${left.map(([k, x]) => `№${vNum(k)} — ${x[1] - x[0]} ${plural(x[1] - x[0], 'пропуск', 'пропуска', 'пропусков')}`).join(', ')}. ` +
+      `Пустые места проверятся как неотвеченные.</p>` +
+      `<div class="actions"><button class="btn small" id="vFill1">Дозаполнить</button><button class="btn small primary" id="vForce">Всё равно проверить</button></div>`;
+    $('vWarn').hidden = false;
+    $('vWarn').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    return;
+  }
+  vCheck();
+}
+function vCheck(){
+  const c = V.cur, res = {}; let score = 0;
+  for (const k of c.tasks) {
+    const rows = vRows(k), picks = c.parts[k].picks;   // банк и прогресс S — этого задания
+    let wrong = 0, blank = 0, total = 0;
+    rows.forEach((row, ri) => row.words.forEach((it, wi) => {
+      const l = picks[ri][wi]; total++;
+      if (l === null) { blank++; return; }
+      const ok = l === it.a; if (!ok) wrong++;
+      record(it, ok);
+    }));
+    const right = rows.map((r, i) => r.hit ? i + 1 : null).filter(Boolean);
+    const full = right.join() === vUserRows(picks).join();
+    if (blank < total) { S.ege.sets++; if (full) S.ege.full++; }
+    commit();
+    res[k] = { full, wrong, blank, total };
+    if (full) score++;
+  }
+  c.checked = true; c.res = res; c.score = score;
+  V.hist = [...V.hist, { d: vToday(), score, max: c.tasks.length }].slice(-30);
+  vSave(); vRender(); window.scrollTo({ top: 0 });
+}
+function vPkDone(it, l){
+  return `<span class="pk">${it.o.map(x => `<button class="${x.length > 1 ? 'wide ' : ''}${x === it.a ? 'right' : (x === l ? 'wrong' : '')}" disabled>${esc(x)}</button>`).join('')}</span>`;
+}
+function vResults(){
+  const c = V.cur, n = c.tasks.length;
+  $('vSolve').hidden = true; $('vRes').hidden = false;
+  let wrong = 0, blank = 0;
+  for (const k of c.tasks) { wrong += c.res[k].wrong; blank += c.res[k].blank; }
+  let h = `<div class="eres ${c.score === n ? 'full' : (c.score === 0 ? 'zero' : '')}" style="margin-top:0">` +
+    `<div class="score">${c.score} ${plural(c.score, 'балл', 'балла', 'баллов')} из ${n}</div>` +
+    `<div class="vsum" style="grid-template-columns:repeat(${Math.min(n, 7)},minmax(0,1fr))">` +
+    c.tasks.map(k => `<button class="${c.res[k].full ? 'p1' : 'p0'}" data-k="${k}"><b>${vNum(k)}</b><span>${c.res[k].full ? '1 балл' : '0'}</span></button>`).join('') +
+    `</div><p>${wrong ? `Ошибок в словах: ${wrong}.` : 'Ошибок в словах нет.'}${blank ? ` Не заполнено: ${blank}.` : ''} ` +
+    `Ниже разбор по каждому заданию, задания на 1 балл свёрнуты.</p>` +
+    `<div class="actions"><button class="btn primary" data-new>Новый вариант</button></div></div>`;
+  for (const k of c.tasks) {
+    const rows = vRows(k), picks = c.parts[k].picks, r = c.res[k];
+    const right = rows.map((x, i) => x.hit ? i + 1 : null).filter(Boolean);
+    h += `<details class="vsec ${r.full ? 'p1' : 'p0'}${TASK.sentence ? ' vsent' : ''}" id="vs_${k}"${r.full ? '' : ' open'}>` +
+      `<summary><span class="vt"><b>${TASK.num}.</b> ${esc(TASK.title)}</span><span class="vs">${r.full ? '1 балл' : '0 баллов'}</span></summary>` +
+      `<p class="kim"><b>${TASK.num}.</b> ${esc(G.text)}</p><ol class="rows">` +
+      rows.map((row, ri) => `<li class="row ${rowHit(picks[ri]) === row.hit ? 'good' : 'badr'}"><span class="rn">${ri + 1})</span><div class="rws">` +
+        row.words.map((it, wi) => {
+          const l = picks[ri][wi], ok = l === it.a;
+          return `<div class="wl"><span class="wt">${wordHTML(it, it.a, ok ? 'ok' : 'fix')}` +
+            `${ok ? '' : (l === null ? '<span class="was">пропуск</span>' : wasHTML(it, l))}${ctxHTML(it)}</span>` +
+            vPkDone(it, l) + `<div class="wfb">${explainHTML(it, ok && !it.x)}</div></div>`;
+        }).join('') + `</div></li>`).join('') + `</ol>` +
+      `<div class="answer"><span>Твой ответ:</span>${answerHTML(vUserRows(picks), (a, b) => picks[a][b], rows)}</div>` +
+      `<div class="answer"><span>Верный ответ:</span>${answerHTML(right, (a, b) => rows[a].words[b].a, rows)}</div>` +
+      `<p class="mc">${esc(G.note)}</p></details>`;
+  }
+  h += `<div class="actions vend"><button class="btn primary" data-new>Новый вариант</button></div>`;
+  $('vRes').innerHTML = h;
+}
+$('vRes').addEventListener('click', e => {
+  if (e.target.closest('[data-new]')) { vNew(); vRender(); window.scrollTo({ top: 0 }); return; }
+  const b = e.target.closest('.vsum button');
+  if (b) { const d = $('vs_' + b.dataset.k); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
+});
+$('vWarn').addEventListener('click', e => {
+  if (e.target.closest('#vForce')) vCheck();
+  else if (e.target.closest('#vFill1')) { const i = V.cur.tasks.findIndex(k => { const x = vFilled(k); return x[0] < x[1]; }); vGo(i < 0 ? V.cur.i : i); }
+  else if (e.target.closest('#vNewYes')) { vNew(); vRender(); window.scrollTo({ top: 0 }); }
+  else if (e.target.closest('#vNewNo')) { $('vWarn').hidden = true; }
+});
+$('vRestart').addEventListener('click', () => {
+  $('vWarn').innerHTML = '<p>Этот вариант не будет проверен и не попадёт в статистику. Начать новый?</p>' +
+    '<div class="actions"><button class="btn small" id="vNewNo">Отмена</button><button class="btn small danger" id="vNewYes">Да, новый вариант</button></div>';
+  $('vWarn').hidden = false;
+  $('vWarn').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});
+function startVariant(){
+  current = 'variant';
+  $('tasks').hidden = true; document.querySelector('.tabs').hidden = true;
+  for (const t of ['drill', 'ege', 'stats']) $('p-' + t).hidden = true;
+  $('p-var').hidden = false;
+  const ks = vKeys(), title = `Вариант ${vNum(ks[0])}–${vNum(ks[ks.length - 1])}`;
+  document.querySelector('.brand').textContent = 'Русский язык · ЕГЭ · офлайн';
+  $('hdTitle').textContent = title;
+  $('hdSub').textContent = 'Задания подряд, как на экзамене. Ответы и разбор — только после проверки.';
+  document.title = title;
+  V = vLoad();
+  if (V.cur) vRepair();
+  if (!V.cur) vNew();
+  vRender();
+}
+
 /* ================= boot ================= */
-let startKey = 't9', startTab = 'drill';
-try { startKey = localStorage.getItem('ege-offline-task') || 't9'; startTab = localStorage.getItem('ege-offline-tab') || 'drill'; } catch (e) {}
-loadTask(startKey);
-if (startTab !== 'drill' && $('t-' + startTab)) showTab(startTab);
+let startKey = 't9', startTab = 'drill', startMode = 'task';
+try { startKey = localStorage.getItem('ege-offline-task') || 't9'; startTab = localStorage.getItem('ege-offline-tab') || 'drill';
+      startMode = localStorage.getItem('ege-offline-mode') || 'task'; } catch (e) {}
+if (startMode === 'variant') startVariant();
+else {
+  loadTask(startKey);
+  if (startTab !== 'drill' && $('t-' + startTab)) showTab(startTab);
+}
 </script>
 </body>
 </html>

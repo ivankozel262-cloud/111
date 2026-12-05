@@ -2,7 +2,7 @@
 // Как добавить тренажёр — см. ТЗ_для_Opus.md.
 self.EGE_DATA = {
   // Меняй при ЛЮБОМ изменении файлов: по этой строке телефон обновляет офлайн-кэш.
-  version: "2026-12-04-5",
+  version: "2026-12-05-1",
 
   subjects: [
     { id: "math", title: "Математика" },
@@ -17,7 +17,8 @@ self.EGE_DATA = {
   // days    — дни недели, когда тренажёр попадает в кнопку «Сегодня»: 1 — пн … 7 — вс
   // ready   — false, пока файл не положен в trainers/ (в меню он серый и не открывается)
   // preset  — необязательно: что записать в память браузера перед открытием файла.
-  //           Так семь строк орфографии открывают один общий файл сразу на нужном задании.
+  //           Так семь строк орфографии открывают один общий файл сразу на нужном задании,
+//           а «Вариант 9–15» — тот же файл в режиме варианта (ege-offline-mode: variant; у строк 9–15 — task).
   trainers: [
     { id: "pervyi-hod", subject: "math", title: "Первый ход (планиметрия, №18)",         file: "trainers/pervyi-hod.html", days: [1],    ready: true },
     { id: "razminka",   subject: "math", title: "Разминка по чертежу",                   file: "trainers/razminka.html",   days: [1],    ready: true },
@@ -25,13 +26,14 @@ self.EGE_DATA = {
 
     { id: "rus-teoriya", subject: "rus",  title: "Теория 9–15: правила и списки",         file: "trainers/rus-teoriya.html", days: [], ready: true },
 
-    { id: "rus-9",      subject: "rus",  title: "№9. Гласные в корне",                   file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t9"  }, days: [2, 3, 5], ready: true },
-    { id: "rus-10",     subject: "rus",  title: "№10. Приставки, Ъ и Ь",                 file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t10" }, days: [2, 3, 5], ready: true },
-    { id: "rus-11",     subject: "rus",  title: "№11. Суффиксы",                         file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t11" }, days: [2, 3, 5], ready: true },
-    { id: "rus-12",     subject: "rus",  title: "№12. Окончания глаголов, причастия",    file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t12" }, days: [2, 3, 5], ready: true },
-    { id: "rus-13",     subject: "rus",  title: "№13. НЕ и НИ",                          file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t13" }, days: [2, 3, 5], ready: true },
-    { id: "rus-14",     subject: "rus",  title: "№14. Слитно, дефис, раздельно",         file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t14" }, days: [2, 3, 5], ready: true },
-    { id: "rus-15",     subject: "rus",  title: "№15. Н и НН",                           file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t15" }, days: [2, 3, 5], ready: true },
+    { id: "rus-9",      subject: "rus",  title: "№9. Гласные в корне",                   file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t9",  "ege-offline-mode": "task" }, days: [2, 3, 5], ready: true },
+    { id: "rus-10",     subject: "rus",  title: "№10. Приставки, Ъ и Ь",                 file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t10", "ege-offline-mode": "task" }, days: [2, 3, 5], ready: true },
+    { id: "rus-11",     subject: "rus",  title: "№11. Суффиксы",                         file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t11", "ege-offline-mode": "task" }, days: [2, 3, 5], ready: true },
+    { id: "rus-12",     subject: "rus",  title: "№12. Окончания глаголов, причастия",    file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t12", "ege-offline-mode": "task" }, days: [2, 3, 5], ready: true },
+    { id: "rus-13",     subject: "rus",  title: "№13. НЕ и НИ",                          file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t13", "ege-offline-mode": "task" }, days: [2, 3, 5], ready: true },
+    { id: "rus-14",     subject: "rus",  title: "№14. Слитно, дефис, раздельно",         file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t14", "ege-offline-mode": "task" }, days: [2, 3, 5], ready: true },
+    { id: "rus-15",     subject: "rus",  title: "№15. Н и НН",                           file: "trainers/orfografiya.html", preset: { "ege-offline-task": "t15", "ege-offline-mode": "task" }, days: [2, 3, 5], ready: true },
+    { id: "rus-var",    subject: "rus",  title: "Вариант 9–15",                          file: "trainers/orfografiya.html", preset: { "ege-offline-mode": "variant" }, days: [], ready: true },
 
     // Теория — конспект «Электродинамика — конспект» (PDF, 9 стр.), разложенный по заданиям 11, 12, 13, 14–15, + оптика. Сборка: python3 tools/fiz/build_theory.py
     { id: "fiz-teoriya", subject: "phys", title: "Теория 11–15: электродинамика",        file: "trainers/fiz-teoriya.html", days: [], ready: true },
