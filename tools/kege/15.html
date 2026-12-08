@@ -1,0 +1,251 @@
+<!-- title: КЕГЭ 15 — логика: шаблоны -->
+<header class="head">
+  <div class="kicker">КЕГЭ · задание 15</div>
+  <h1>Логика: шаблоны (Python)</h1>
+  <p class="meta">★ — учить наизусть. А, Б, В, Д, Е — твои шаблоны с фото, код дословно. <b>Г, Ж, З — новые</b>: такие задачи твои шаблоны не решают. Всё сверено с банком КЕГЭ (kompege, около 200 задач с ответами) и вариантами 2024–2026. По проекту КИМ-2027 задание 15 не меняется.</p>
+</header>
+
+<section class="card long">
+  <div class="sec-h"><h2>Какой шаблон: три вопроса к условию</h2><span class="tag soft">ПОНЯТЬ</span></div>
+  <div class="q">
+    <div class="q-h">1. Что в условии?</div>
+    <div class="q-row"><span>отрезки P, Q и «длина отрезка A»</span><span><b>А</b></span></div>
+    <div class="q-row"><span>ДЕЛ(x, A)</span><span><b>Б</b></span></div>
+    <div class="q-row"><span>x и y, найти число A</span><span><b>В</b></span></div>
+    <div class="q-row"><span>x и y, а в условии тысячи: 78125, 486 и x·y</span><span><b>Г</b> · новое</span></div>
+    <div class="q-row"><span>x &amp; A (поразрядная конъюнкция)</span><span><b>Д</b></span></div>
+    <div class="q-row"><span>«делители числа y», найти y</span><span><b>Е</b></span></div>
+    <div class="q-row"><span>P = {2, 4, 6…}, «количество (сумма) элементов A»</span><span><b>Ж</b> · новое</span></div>
+    <div class="q-row"><span>своя функция: ТРЕУГ, МАКС, mod, ЦИФ</span><span><b>З</b> · новое</span></div>
+  </div>
+  <div class="q">
+    <div class="q-h">2. Что спрашивают?</div>
+    <div class="q-row"><span>наименьшее</span><span>первое напечатанное (<code>break</code>)</span></div>
+    <div class="q-row"><span>наибольшее</span><span>последнее напечатанное, без <code>break</code>; быстрее — <code>range(1000, -1, -1)</code> + <code>break</code></span></div>
+    <div class="q-row"><span>сколько значений A</span><span><code>c += 1</code> вместо <code>print(a)</code></span></div>
+    <div class="q-row"><span>«ложно при любом x»</span><span><code>== 0</code> вместо <code>== 1</code></span></div>
+  </div>
+  <div class="q">
+    <div class="q-h">3. Откуда range?</div>
+    <div class="q-row"><span>натуральное, целое положительное</span><span><code>range(1, …)</code></span></div>
+    <div class="q-row"><span>целое неотрицательное</span><span><code>range(0, …)</code></span></div>
+    <div class="q-row"><span>x стоит делителем: ДЕЛ(405, x)</span><span>только с 1 — с 0 будет <code>ZeroDivisionError</code></span></div>
+    <div class="q-row"><span>какой длины</span><span>дальше всех чисел условия; для &amp; — степень двойки: 1024, 2048, 16384</span></div>
+  </div>
+  <div class="rule">
+    <p class="big-rule">Ответ на краю range или ничего не напечатал — range мал.</p>
+    <p>Демо-2024: ответ 181, а у A <code>range(-100, 100)</code> — не напечатается ничего.</p>
+  </div>
+</section>
+
+<section class="card long">
+  <div class="sec-h"><h2>Условие → Python</h2><span class="tag">НАИЗУСТЬ</span></div>
+  <div class="tbl"><table>
+    <tbody>
+      <tr><td>A → B</td><td><code>(A) &lt;= (B)</code> — обе стороны в скобках</td></tr>
+      <tr><td>A ≡ B</td><td><code>(A) == (B)</code></td></tr>
+      <tr><td>¬A → B</td><td><code>(not A) &lt;= B</code> — без скобок Python прочтёт <code>not (A &lt;= B)</code></td></tr>
+      <tr><td>ДЕЛ(n, m)</td><td><code>n % m == 0</code> — первым то, что делят</td></tr>
+      <tr><td>x ∈ [10; 29] · x ∈ {2, 4, 6}</td><td><code>10 &lt;= x &lt;= 29</code> · <code>x in [2, 4, 6]</code></td></tr>
+      <tr><td>≠ · ≤ · ≥</td><td><code>!=</code> · <code>&lt;=</code> · <code>&gt;=</code></td></tr>
+      <tr><td>без скобок</td><td>сначала ¬, потом ∧, ∨, →, ≡. <code>and</code> и <code>or</code> Python считает так же</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card long">
+  <div class="keep">
+  <div class="sec-h"><span class="letter">А</span><h2>Отрезки: длина A ★</h2><span class="tag">НАИЗУСТЬ</span></div>
+  <p class="sub-h">Поляков-377: P = [10; 29], Q = [13; 18]. Наибольшая длина отрезка A, что ((x ∈ A) → (x ∈ P)) ∨ (x ∈ Q) тождественно истинна.</p>
+<pre class="code">def f(x):
+    P = 10 &lt;= x &lt;= 29
+    Q = 13 &lt;= x &lt;= 18
+    A = a &lt;= x &lt;= b
+    return (A &lt;= P) or Q
+
+v = []
+for x in (10, 13, 18, 29):
+    v += [x - 0.15, x, x + 0.15]
+
+res = []
+for a in v:
+    for b in v:
+        if a &lt; b and all(f(x) == 1 for x in v):
+            res.append(b - a)
+
+print(round(max(res)))   <i># 19</i></pre>
+  </div>
+  <ul class="notes">
+    <li>В <code>v</code> — <b>все границы всех отрезков</b>: три отрезка — шесть чисел.</li>
+    <li>Наименьшая длина — <code>round(min(res))</code>.</li>
+    <li>Работает на всех отрезках 2021–2026, включая основную волну 19.06.2026 (448 и 155).</li>
+  </ul>
+</section>
+
+<section class="card long">
+  <div class="keep">
+  <div class="sec-h"><span class="letter">Б</span><h2>ДЕЛ(x, A) ★</h2><span class="tag">НАИЗУСТЬ</span></div>
+  <p class="sub-h">Курс 11.2: наименьшее натуральное A, при котором (¬ДЕЛ(x, 26) ∧ ДЕЛ(x, A)) → (ДЕЛ(x, 39) ∨ ¬ДЕЛ(x, A)) истинно при любом неотрицательном целом x.</p>
+<pre class="code">def f(x, a):
+    return ((x % 26 != 0) and (x % a == 0)) &lt;= ((x % 39 == 0) or (x % a != 0))
+
+for a in range(1, 1000):
+    if all(f(x, a) == 1 for x in range(0, 1000)):
+        print(a)   <i># первое: 26</i></pre>
+  </div>
+  <ul class="notes">
+    <li><b>x натуральное → <code>range(1, 1000)</code>.</b> Здесь x неотрицательное, поэтому 0. Для натурального x ноль всё ломает: 0 делится на всё. Демо-2023 с нулём — 100 вместо 94.</li>
+    <li>Отрезок в условии — <code>(70 &lt;= x &lt;= 90)</code>; ДЕЛ(x + 1, 17) — <code>(x + 1) % 17 == 0</code>.</li>
+    <li>Числа или ответ больше 1000 — range до 10000 и у A, и у x.</li>
+    <li><b>Проверка в уме:</b> ДЕЛ(x, a) → (¬ДЕЛ(x, A) → ¬ДЕЛ(x, b)), наибольшее A = НОК(a, b). Пересдача 08.07.2026: 33 и 242 → 726.</li>
+  </ul>
+</section>
+
+<section class="card long">
+  <div class="keep">
+  <div class="sec-h"><span class="letter">В</span><h2>x и y: найти A ★</h2><span class="tag">НАИЗУСТЬ</span></div>
+  <p class="sub-h">Поляков-1043: наименьшее целое A, при котором (y + 2x &lt; A) ∨ (x &gt; 20) ∨ (y &gt; 30) истинно для любых целых положительных x и y.</p>
+<pre class="code">def f(x, y, a):
+    return (y + 2 * x &lt; a) or (x &gt; 20) or (y &gt; 30)
+
+for a in range(-100, 100):
+    if all(f(x, y, a) == 1 for x in range(1, 100) for y in range(1, 100)):
+        print(a)
+        break   <i># 71</i></pre>
+  </div>
+  <ul class="notes">
+    <li><b>Неотрицательные x и y → <code>range(0, 100)</code>.</b> ФИПИ 04.02.2023 с единицы — 6 вместо 5: нужная точка x = 6, y = 0.</li>
+    <li><b>range x и y — дальше чисел условия.</b> Крылов 2026, в.11: в условии (y &lt; 100), а y до 99 — выйдет 99 вместо 43. Бери до 300.</li>
+    <li>A больше 99 (Демо-2024 — 181) — <code>range(0, 1000)</code> для A.</li>
+  </ul>
+</section>
+
+<section class="card long">
+  <div class="keep">
+  <div class="sec-h"><span class="letter">Г</span><h2>x и y, большие числа: опасные точки ★</h2><span class="tag">НАИЗУСТЬ</span><span class="tag soft">НОВОЕ</span></div>
+  <p>A не перебираем. Идём только по точкам, где <b>все скобки без A ложны</b>, и копим, каким должно быть A. ЕГКР 18.04.2026 перебором В шёл бы десятки часов, так — доля секунды.</p>
+  <p class="sub-h">ЕГКР 13.12.2025: наименьшее A, при котором (78125 ≠ y + 4x) ∨ (A &gt; x) ∧ (A &gt; y) истинно при любых целых положительных x и y.</p>
+<pre class="code">m = 0
+for x in range(1, 20000):
+    y = 78125 - 4 * x   <i># скобка без A ложна</i>
+    if y &gt;= 1:
+        m = max(m, x, y)   <i># A &gt; x и A &gt; y</i>
+print(m + 1)   <i># 78122</i></pre>
+  </div>
+  <p class="sub-h">ЕГКР 18.04.2026: наименьшее A, при котором (x · y &lt; A) ∨ (5x &lt; y) ∨ (486 ≤ x) истинно при любых целых неотрицательных x и y.</p>
+<pre class="code">m = 0
+for x in range(0, 600):
+    for y in range(0, 3000):
+        if not ((5 * x &lt; y) or (486 &lt;= x)):
+            m = max(m, x * y)   <i># A &gt; x * y</i>
+print(m + 1)   <i># 1176126</i></pre>
+  <p class="note">В <code>if not</code> — все скобки без A, как в условии. Коробка 600 × 3000 — с запасом за 486 и 5 · 486.</p>
+  <p class="note">Скобку с A перепиши так, чтобы A стояло слева: (x · y &lt; A) → A &gt; x · y; (y ≥ A) → A &lt;= y.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Скобка с A</th><th>Что копить</th><th>Ответ</th></tr></thead>
+    <tbody>
+      <tr><td><code>A &gt; выр</code></td><td><code>m = 0</code> · <code>m = max(m, выр)</code></td><td><code>m + 1</code></td></tr>
+      <tr><td><code>A &gt;= выр</code></td><td><code>m = 0</code> · <code>m = max(m, выр)</code></td><td><code>m</code></td></tr>
+      <tr><td><code>A &lt; выр</code></td><td><code>m = 10 ** 9</code> · <code>m = min(m, выр)</code></td><td><code>m - 1</code></td></tr>
+      <tr><td><code>A &lt;= выр</code></td><td><code>m = 10 ** 9</code> · <code>m = min(m, выр)</code></td><td><code>m</code></td></tr>
+      <tr><td><code>(A &gt; x) and (A &gt; y)</code></td><td><code>m = max(m, x, y)</code></td><td><code>m + 1</code></td></tr>
+      <tr><td><code>(A &gt; x) or (A &gt; y)</code></td><td><code>m = max(m, min(x, y))</code></td><td><code>m + 1</code></td></tr>
+    </tbody>
+  </table></div>
+  <ul class="notes">
+    <li><b>Коробка больше ~10 млн точек</b> — одну переменную бери с границы. Статград 27.01.2026: (y &lt; A) ∧ (x &lt; A) ∨ (89241 &lt; 5y + x) → <code>x = 89241 - 5 * y</code>, ответ 89237.</li>
+    <li>Г работает и на маленьких числах — им можно проверить ответ В.</li>
+  </ul>
+</section>
+
+<section class="card long">
+  <div class="keep">
+  <div class="sec-h"><span class="letter">Д</span><h2>Поразрядная конъюнкция &amp; ★</h2><span class="tag">НАИЗУСТЬ</span></div>
+  <p class="sub-h">Поляков-22: наименьшее неотрицательное A, при котором (x &amp; 25 ≠ 0) → ((x &amp; 17 = 0) → (x &amp; A ≠ 0)) тождественно истинна.</p>
+<pre class="code">def f(x, a):
+    return (x &amp; 25 != 0) &lt;= ((x &amp; 17 == 0) &lt;= (x &amp; a != 0))
+
+for a in range(0, 1000):
+    if all(f(x, a) == 1 for x in range(0, 1000)): <i># 0 - неотрицательный</i>
+        print(a)
+        break   <i># 8</i></pre>
+  </div>
+  <ul class="notes">
+    <li><b>Число в условии больше 1000 — range до степени двойки выше</b>, у A и у x: 1500 → 2048, 9545 → 16384. Статград 28.01.2025 с <code>range(0, 1000)</code> — 546 вместо 6690.</li>
+    <li><code>x &amp; 25 != 0</code> пиши без скобок: <code>&amp;</code> выполняется раньше <code>!=</code>.</li>
+    <li><b>Проверка в уме:</b> единицы, которые есть в 25 и нет в 17: 11001 и 10001 → 01000 = 8.</li>
+  </ul>
+</section>
+
+<section class="card long">
+  <div class="keep">
+  <div class="sec-h"><span class="letter">Е</span><h2>Делители числа y ★</h2><span class="tag">НАИЗУСТЬ</span></div>
+  <p class="sub-h">Крылов 2026, в.1: A = [3; 60]; B — делители 177, кроме 1 и 177; C — делители y, кроме 1 и y (C непустое). Наибольшее y, при котором (x ∈ C) → ((x ∈ A) ∧ ¬(x ∈ B)) истинно при любом x.</p>
+<pre class="code">def f(x, y):
+    A = 3 &lt;= x &lt;= 60
+    B = 177 % x == 0 and x not in [1, 177]
+    C = y % x == 0 and x not in [1, y]
+    return C &lt;= (A and not B)
+
+for y in range(1, 10000):
+    d = [x for x in range(2, y) if y % x == 0]
+    if len(d) &gt; 0 and all(f(x, y) == 1 for x in range(1, 10000)):
+        print(y)   <i># последнее: 2809</i></pre>
+  </div>
+  <ul class="notes">
+    <li><code>d</code> — делители y без 1 и самого y. <code>len(d) &gt; 0</code> — это «C непустое».</li>
+    <li>Считает ~2 секунды. Ничего не напечатал — оба range до 20000: x — делитель y, должен дойти до y.</li>
+  </ul>
+</section>
+
+<section class="card long">
+  <div class="keep">
+  <div class="sec-h"><span class="letter">Ж</span><h2>A — множество из чисел</h2><span class="tag">НАИЗУСТЬ</span><span class="tag soft">НОВОЕ</span></div>
+  <p class="sub-h">Поляков-368: P = {2, 4, 6, 8, 10, 12}, Q = {4, 8, 12, 116}; (x ∈ P) → (((x ∈ Q) ∧ ¬(x ∈ A)) → ¬(x ∈ P)) истинно при любом x. Наименьшая сумма элементов A.</p>
+<pre class="code">P = [2, 4, 6, 8, 10, 12]
+Q = [4, 8, 12, 116]
+
+def f(x, A):   <i># A - True/False</i>
+    return (x in P) &lt;= (((x in Q) and not A) &lt;= (x not in P))
+
+need = [x for x in range(1, 1000) if f(x, False) == 0]
+can = [x for x in range(1, 1000) if f(x, True) == 1]
+print(sum(need))   <i># 24</i></pre>
+  </div>
+  <ul class="notes">
+    <li><code>need</code> — x, без которых выходит ложь: обязаны быть в A. <code>can</code> — x, с которыми истина: их можно взять.</li>
+  </ul>
+  <div class="tbl"><table>
+    <tbody>
+      <tr><td>наименьшее количество · наименьшая сумма</td><td><code>len(need)</code> · <code>sum(need)</code></td></tr>
+      <tr><td>наибольшее количество</td><td><code>len(can)</code></td></tr>
+      <tr><td>наименьшее произведение</td><td><code>p = 1</code> · <code>for x in need: p *= x</code></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Тип из старых задач банка Полякова; в вариантах 2022–2026, что я проверил, его не было. Учить последним.</p>
+</section>
+
+<section class="card long">
+  <div class="keep">
+  <div class="sec-h"><span class="letter">З</span><h2>Функция из условия: шаблон Б + def</h2><span class="tag">НАИЗУСТЬ</span><span class="tag soft">НОВОЕ</span></div>
+  <p class="sub-h">Крылов 2026, в.15: ТРЕУГ(n, m, k) — есть невырожденный треугольник со сторонами n, m, k; МАКС(a, b) — большее из двух. Наибольшее натуральное A, при котором ¬((ТРЕУГ(x, 11, 18) ≡ ¬(МАКС(x, 5) &gt; 15)) ∧ ТРЕУГ(x, A, 5)) истинно при любом натуральном x.</p>
+<pre class="code">def treug(n, m, k):
+    return n + m &gt; k and n + k &gt; m and m + k &gt; n
+
+def f(x, a):
+    return not ((treug(x, 11, 18) == (not (max(x, 5) &gt; 15))) and treug(x, a, 5))
+
+for a in range(1, 1000):
+    if all(f(x, a) == 1 for x in range(1, 1000)):
+        print(a)   <i># последнее: 24</i></pre>
+  </div>
+  <div class="tbl"><table>
+    <tbody>
+      <tr><td>МАКС(a, b)</td><td><code>max(a, b)</code></td></tr>
+      <tr><td>mod(m, n) — остаток · div(m, n) — частное</td><td><code>m % n</code> · <code>m // n</code></td></tr>
+      <tr><td>ЦИФ(x, y): оканчиваются одной цифрой</td><td><code>x % 10 == y % 10</code></td></tr>
+      <tr><td>DIG(x, y): начинаются с одной цифры</td><td><code>str(x)[0] == str(y)[0]</code></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">ТРЕУГ — из сборника Крылова 2026, его знать; остальное — авторские задачи.</p>
+</section>
