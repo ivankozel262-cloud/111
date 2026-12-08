@@ -154,7 +154,7 @@
 <header class="head">
   <div class="kicker">КЕГЭ · задание 15</div>
   <h1>Логика: шаблоны (Python)</h1>
-  <p class="meta">★ — учить наизусть. А, Б, В, Д, Е — твои шаблоны с фото, код дословно. <b>Г, Ж, З — новые</b>: такие задачи твои шаблоны не решают. Всё сверено с банком КЕГЭ (kompege, около 200 задач с ответами) и вариантами 2024–2026. По проекту КИМ-2027 задание 15 не меняется.</p>
+  <p class="meta">★ — учить наизусть. <b>Обязательно шесть кодов, А–Е</b>: твои пять с фото (код дословно) и новый Г — для x и y с большими числами. <b>Ж и З — по желанию</b>: Ж на ЕГЭ с 2022 года не было, З — это Б с <code>def</code>. Всё сверено с банком КЕГЭ (kompege, около 200 задач с ответами) и вариантами 2024–2026. По проекту КИМ-2027 задание 15 не меняется.</p>
 </header>
 
 <section class="card long">
@@ -352,7 +352,7 @@ for y in range(1, 10000):
 
 <section class="card long">
   <div class="keep">
-  <div class="sec-h"><span class="letter">Ж</span><h2>A — множество из чисел</h2><span class="tag">НАИЗУСТЬ</span><span class="tag soft">НОВОЕ</span></div>
+  <div class="sec-h"><span class="letter">Ж</span><h2>A — множество из чисел</h2><span class="tag soft">ПО ЖЕЛАНИЮ</span></div>
   <p class="sub-h">Поляков-368: P = {2, 4, 6, 8, 10, 12}, Q = {4, 8, 12, 116}; (x ∈ P) → (((x ∈ Q) ∧ ¬(x ∈ A)) → ¬(x ∈ P)) истинно при любом x. Наименьшая сумма элементов A.</p>
 <pre class="code">P = [2, 4, 6, 8, 10, 12]
 Q = [4, 8, 12, 116]
@@ -379,7 +379,7 @@ print(sum(need))   <i># 24</i></pre>
 
 <section class="card long">
   <div class="keep">
-  <div class="sec-h"><span class="letter">З</span><h2>Функция из условия: шаблон Б + def</h2><span class="tag">НАИЗУСТЬ</span><span class="tag soft">НОВОЕ</span></div>
+  <div class="sec-h"><span class="letter">З</span><h2>Функция из условия: шаблон Б + def</h2><span class="tag soft">ПО ЖЕЛАНИЮ</span></div>
   <p class="sub-h">Крылов 2026, в.15: ТРЕУГ(n, m, k) — есть невырожденный треугольник со сторонами n, m, k; МАКС(a, b) — большее из двух. Наибольшее натуральное A, при котором ¬((ТРЕУГ(x, 11, 18) ≡ ¬(МАКС(x, 5) &gt; 15)) ∧ ТРЕУГ(x, A, 5)) истинно при любом натуральном x.</p>
 <pre class="code">def treug(n, m, k):
     return n + m &gt; k and n + k &gt; m and m + k &gt; n
